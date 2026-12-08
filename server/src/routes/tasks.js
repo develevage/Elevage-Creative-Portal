@@ -244,7 +244,7 @@ router.post('/', async (req, res) => {
   const reqDoc = await Requirement.findById(requirement);
   if (!reqDoc) return fail(res, 404, 'Requirement not found.');
   if (!OPEN_REQUIREMENT.includes(reqDoc.status)) return fail(res, 400, `This requirement is ${reqDoc.status === 'cancelled' ? 'cancelled' : 'already fulfilled. Use "Request update" to send work back'}.`);
-  if (!WORK_DEPARTMENTS.includes(department)) return fail(res, 400, 'Pick Creative or Production.');
+   if (!WORK_DEPARTMENTS.includes(department)) return fail(res, 400, `Pick one of: ${WORK_DEPARTMENTS.map((d) => DEPARTMENTS[d].label).join(', ')}.`);
   const prio = PRIORITIES.includes(priority) ? priority : reqDoc.priority;
   const isOut = sourcing === 'outsourced';
 
@@ -319,7 +319,7 @@ router.patch('/:id', async (req, res) => {
   }
   let oldScope = null;
   if (department && department !== t.department) {
-    if (!WORK_DEPARTMENTS.includes(department)) return fail(res, 400, 'Pick Creative or Production.');
+        if (!WORK_DEPARTMENTS.includes(department)) return fail(res, 400, `Pick one of: ${WORK_DEPARTMENTS.map((d) => DEPARTMENTS[d].label).join(', ')}.`);
     if (!ACTIVE_TASK.includes(t.status)) return fail(res, 400, 'Only open tasks can move department.');
     oldScope = scopeOf(t);
     t.department = department;

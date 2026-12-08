@@ -113,7 +113,7 @@ router.post('/', async (req, res) => {
   const targets = director
     ? [...new Set((req.body.targetDepartments?.length ? req.body.targetDepartments : ['creative']))].filter((d) => WORK_DEPARTMENTS.includes(d))
     : [];
-  if (director && !targets.length) return fail(res, 400, 'Pick Creative, Production or both.');
+   if (director && !targets.length) return fail(res, 400, `Pick at least one of: ${WORK_DEPARTMENTS.map((d) => DEPARTMENTS[d].label).join(', ')}.`);
 
   const doc = new Requirement({
     code: `REQ-${String(await nextSeq('requirement')).padStart(4, '0')}`,
@@ -208,7 +208,7 @@ router.post('/:id/approve', async (req, res) => {
   if (doc.status !== 'new') return fail(res, 400, 'This requirement is already approved.');
   const { usageType, targetDepartment, priority, sourcing = 'internal', deadline, note } = req.body;
   if (usageType && !(await checkCategory(usageType))) return fail(res, 400, 'Pick a requirement type.');
-  if (targetDepartment && !WORK_DEPARTMENTS.includes(targetDepartment)) return fail(res, 400, 'Pick Creative or Production.');
+    if (targetDepartment && !WORK_DEPARTMENTS.includes(targetDepartment)) return fail(res, 400, `Pick one of: ${WORK_DEPARTMENTS.map((d) => DEPARTMENTS[d].label).join(', ')}.`);
   if (priority && !PRIORITIES.includes(priority)) return fail(res, 400, 'Pick a priority.');
   if (!['internal', 'outsourced'].includes(sourcing)) return fail(res, 400, 'Choose internal or outsourced.');
 

@@ -5,12 +5,14 @@ export const ROLES = { director: 'Director', admin: 'Admin', coordinator: 'Coord
 // Directors (CEOs) have exactly the same powers as admins
 export const ADMIN_ROLES = ['admin', 'director'];
 export const MANAGER_ROLES = [...ADMIN_ROLES, 'coordinator'];
-
 export const DEPARTMENTS = {
   marketing: { label: 'Marketing Team', raises: true, works: false },
   tech: { label: 'Tech/Dev Team', raises: true, works: false },
   outlet: { label: 'Outlet Coordinator', raises: true, works: false },
   production: { label: 'Production Department', raises: true, works: true },
+  // Content Creator writes the copy/script first; Creative then designs from it.
+  // Both "work" departments, so both can be given tasks on the same requirement.
+  content: { label: 'Content Creator', raises: false, works: true },
   creative: { label: 'Creative Department', raises: false, works: true },
 };
 export const WORK_DEPARTMENTS = Object.keys(DEPARTMENTS).filter((d) => DEPARTMENTS[d].works);

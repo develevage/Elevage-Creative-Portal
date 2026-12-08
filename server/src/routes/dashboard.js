@@ -4,7 +4,7 @@ import Task from '../models/Task.js';
 import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import { protect, isManager, isAdmin, isWorker, isVendor, canRaise } from '../middleware/auth.js';
-import { DEPARTMENTS, ACTIVE_TASK, OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, PRIORITIES } from '../utils/config.js';
+import { DEPARTMENTS, WORK_DEPARTMENTS, ACTIVE_TASK, OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, PRIORITIES } from '../utils/config.js';
 import { endOfToday } from '../utils/dates.js';
 import { annotateQueues } from '../services/ordering.js';
 import { funnelSort } from './tasks.js';
@@ -88,7 +88,8 @@ router.get('/', async (req, res) => {
       Requirement.find({ status: 'task_completed' }).select(REQ_FIELDS).populate([...REQ_POP, { path: 'usage.by', select: 'name' }]).sort({ 'usage.at': -1 }).limit(8).lean(),
       Task.countDocuments({ status: 'closed', closedAt: { $gte: monthStart } }),
       Requirement.countDocuments({ status: 'task_completed', 'usage.at': { $gte: monthStart } }),
-      User.find({ role: 'staff', active: true, department: { $in: ['creative', 'production'] } }).select('name department').sort({ department: 1, name: 1 }).lean(),
+      // every working department, so a new one (Content Creator) appears without a code change
+      User.find({ role: 'staff', active: true, department: { $in: WORK_DEPARTMENTS } }).select('name department').sort({ department: 1, name: 1 }).lean(),
     ]);
     active.sort(funnelSort);
     annotateTiming(active); annotateTiming(review);
@@ -108,7 +109,7 @@ router.get('/', async (req, res) => {
         overdue: mine.filter((t) => t.deadline && new Date(t.deadline) < now).length,
       };
     });
-    const unassigned = Object.fromEntries(['creative', 'production'].map((d) => [d, internal.filter((t) => !t.assignee && t.department === d).length]));
+    const unassigned = Object.fromEntries(WORK_DEPARTMENTS.map((d) => [d, internal.filter((t) => !t.assignee && t.department === d).length]));
 
     const byDepartment = Object.entries(DEPARTMENTS).map(([key, d]) => {
       const row = { key, label: d.label, raises: d.raises, works: d.works, requirementsOpen: reqs.filter((r) => r.department === key).length };
@@ -171,7 +172,7 @@ router.get('/', async (req, res) => {
     }
   }
 
-  /* ---------- Staff (Creative / Production): every task of theirs, client splits into tabs ---------- */
+  /* ---------- Staff (Content Creator / Creative / Production): every task of theirs, client splits into tabs ---------- */
   if (isWorker(u)) {
     const [mine, closed, available] = await Promise.all([
       Task.find({ assignee: u._id, sourcing: { $ne: 'outsourced' }, status: { $in: [...ACTIVE_TASK, 'completed'] } }).select(TASK_FIELDS).populate(TASK_POP).lean(),
