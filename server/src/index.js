@@ -17,13 +17,14 @@ import auditRoutes from './routes/audit.js';
 import categoryRoutes from './routes/categories.js';
 import campaignRoutes from './routes/campaigns.js';
 import clientRoutes from './routes/clients.js';
+import meetingRoutes from './routes/meetings.js';
 import statsRoutes from './routes/stats.js';
 import { protect } from './middleware/auth.js';
 import { startReminders } from './services/reminders.js';
 import { ensureCategories, categoryMap } from './models/Category.js';
 import {
   ROLES, DEPARTMENTS, WORK_DEPARTMENTS, REQUIREMENT_TYPES, PRIORITIES, REQUIREMENT_STATUS, REQUIREMENT_FLOW,
-    OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, TASK_STATUS, OUTSOURCE_STATUS, PERFORMANCE, CLIENT_TAGS,
+    OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, TASK_STATUS, OUTSOURCE_STATUS, PERFORMANCE, CLIENT_TAGS, MEETING_STATUS, MEETING_MODES,
 } from './utils/config.js';
 
 const app = express();
@@ -49,6 +50,7 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/clients', clientRoutes);
+app.use('/api/meetings', meetingRoutes);
 app.use('/api/stats', statsRoutes);
 
 // Serve the built React app (single deploy)

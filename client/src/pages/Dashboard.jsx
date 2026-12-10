@@ -92,6 +92,48 @@ function AlertPopup() {
 
 /* ---------------- Director / Admin / Coordinator ---------------- */
 /*
+ * 📅 What is coming up — my meetings first, then the rest of the team's for
+ * a coordinator. Anything already past without minutes is flagged.
+ */
+function UpcomingMeetings({ m, meta }) {
+  if (!m || (!m.mine?.length && !m.team?.length && !m.counts?.needMinutes)) return null;
+  const row = (x, mine) => {
+    const past = new Date(x.scheduledAt) < new Date();
+    return (
+      <Link key={x._id} to={`/meetings?client=${x.client?._id || ''}`} className="free-row">
+        <span className={`meet-dot ${past ? 'overdue' : ''}`} />
+        <span className="who">
+          <b>{x.title}</b>
+          <span className="tiny muted">
+            {x.client?.name} · {new Date(x.scheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+            {!mine && x.organizer?.name ? ` · ${x.organizer.name}` : ''}
+          </span>
+        </span>
+        <span className="pill">{meta.MEETING_MODES?.[x.mode]?.label || x.mode}</span>
+      </Link>
+    );
+  };
+  return (
+    <Panel title="Meetings" link={<Link to="/meetings" className="small">Open meetings</Link>}>
+      {m.counts?.needMinutes > 0 && (
+        <p className="tiny orange-text" style={{ marginBottom: 8 }}>
+          {m.counts.needMinutes} past meeting{m.counts.needMinutes === 1 ? '' : 's'} with no minutes yet
+        </p>
+      )}
+      {m.mine?.length > 0 ? <div className="free-list">{m.mine.map((x) => row(x, true))}</div>
+        : <Empty title="Nothing in your diary">No meetings scheduled for you.</Empty>}
+      {m.team?.length > 0 && (
+        <>
+          <hr className="sep" />
+          <p className="tiny muted" style={{ marginBottom: 8 }}>Elsewhere in the team</p>
+          <div className="free-list">{m.team.map((x) => row(x, false))}</div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/*
  * 🏢 Client analytics — which clients bring the most work, and how the lead
  * list splits across hot / warm / cold.
  */
@@ -305,7 +347,8 @@ function ManagerView({ d, meta, user }) {
 
            <div className="dash-grid mt">
                 <Availability a={d.availability} meta={meta} />
-        <ClientStats c={d.clients} meta={meta} />
+                <ClientStats c={d.clients} meta={meta} />
+        <UpcomingMeetings m={d.meetings} meta={meta} />
         <Panel title="Priority queues"link={<Link to="/funnel" className="small">Open Priority Funnel</Link>}>
           <div className="table-wrap">
             <table className="people">
@@ -457,7 +500,7 @@ function StaffView({ s, meta, onTake, taking }) {
 }
 
 /* ---------------- Requirement raiser (Marketing / Tech / Outlet / Production) ---------------- */
-function RaiserView({ r, meta, user }) {
+function RaiserView({ r, meta, user, meetings }) {
   const fulfilledActions = (x) => (
     <>
       <Link to={`/requirements/${x._id}?do=usage`} className="btn sm usage-btn"><Flag size={14} /> Mark used</Link>
@@ -484,6 +527,8 @@ function RaiserView({ r, meta, user }) {
           <RequirementList list={r.updateNeeded} meta={meta} showTasks />
         </Panel>
       )}
+
+           {meetings && <div className="dash-grid mt"><UpcomingMeetings m={meetings} meta={meta} /></div>}
 
       <div className="dash-grid mt">
         <Panel title="Ongoing requirements" note="Yellow flag">
@@ -575,7 +620,7 @@ export default function Dashboard() {
       {!isVendor(user) && <Analytics />}
       {d.vendor && <VendorView v={d.vendor} meta={meta} />}
       {isManager(user) && <ManagerView d={d} meta={meta} user={user} />}
-      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} />}
+      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} meetings={!isManager(user) ? d.meetings : null} />}
       {d.staff && <div style={{ marginTop: d.raiser ? 28 : 0 }}><StaffView s={d.staff} meta={meta} onTake={take} taking={taking} /></div>}
       {!isManager(user) && !d.staff && !d.raiser && !d.vendor && <Empty title="No department set">Ask an admin to add you to a department.</Empty>}
     </>

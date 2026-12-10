@@ -19,6 +19,7 @@ import Campaigns from './pages/Campaigns.jsx';
 import Settings from './pages/Settings.jsx';
 import TimeTracking from './pages/TimeTracking.jsx';
 import Clients from './pages/Clients.jsx';
+import Meetings from './pages/Meetings.jsx';
 
 export default function App() {
   const { user, meta, booting } = useAuth();
@@ -43,7 +44,8 @@ export default function App() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="settings" element={<Settings />} />
                 <Route path="time" element={<TimeTracking />} />
-        <Route path="clients" element={<Clients />} />
+                <Route path="clients" element={<Clients />} />
+        <Route path="meetings" element={<Meetings />} />
       </Route>
     </Routes>
   );

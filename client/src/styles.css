@@ -894,3 +894,40 @@ a.tile:hover, button.tile:hover { border-color: var(--coral); }
 
 /* mobile drawer: clear the home indicator so Sign out is never half-hidden */
 .drawer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+/* ================= v10: client meetings ================= */
+.meet-card { padding: 16px 18px; }
+.meet-card.s-cancelled { opacity: 0.62; }
+.meet-card.s-completed { border-left: 4px solid var(--ready); }
+.meet-card.s-scheduled { border-left: 4px solid var(--coral); }
+
+.meet-head { display: flex; gap: 14px; align-items: flex-start; }
+.meet-when {
+  flex: none; width: 62px; text-align: center; padding: 8px 4px; border-radius: var(--r-sm);
+  background: var(--coral-soft); color: var(--coral-ink); display: flex; flex-direction: column; line-height: 1.15;
+}
+.meet-when b { font-family: var(--display); font-size: 0.95rem; }
+.meet-when span { font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.meet-when.overdue { background: var(--flag-orange-soft); color: var(--flag-orange); }
+
+.meet-meta { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+.meet-meta span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+
+.meet-minutes { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--line-2); }
+.meet-minutes b { display: block; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+
+.pill.meet-scheduled { background: var(--coral-soft); color: var(--coral-ink); }
+.pill.meet-completed { background: var(--ready-soft); color: var(--ready); }
+.pill.meet-cancelled { background: var(--line-2); color: var(--muted); text-decoration: line-through; }
+
+/* dashboard diary rows */
+.meet-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); display: block; margin: 0 auto; }
+.meet-dot.overdue { background: var(--flag-orange); }
+.n-meeting .notif-icon { background: var(--coral-soft); color: var(--coral-ink); }
+
+.pick-list label.pick { cursor: pointer; }
+.pick-list label.pick input { flex: none; }
+@media (max-width: 640px) {
+  .meet-head { gap: 10px; }
+  .meet-when { width: 54px; }
+}

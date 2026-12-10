@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Client from '../models/Client.js';
 import Requirement from '../models/Requirement.js';
 import Task from '../models/Task.js';
+import Meeting from '../models/Meeting.js';
 import { nextSeq } from '../models/Counter.js';
 import { protect, noVendor, isManager } from '../middleware/auth.js';
 import { CLIENT_TAGS, CLIENT_TAG_RANK, FULFILLED_REQUIREMENT } from '../utils/config.js';
@@ -99,8 +100,13 @@ router.get('/:id', async (req, res) => {
     .select('code title type usageType status performance usage department deadline priority raisedBy createdAt fulfilledAt')
     .populate('raisedBy', 'name').sort({ createdAt: -1 }).limit(200).lean();
 
+  const meetings = await Meeting.find({ client: c._id })
+    .select('code title scheduledAt durationMins mode status outcome organizer participants followUp')
+    .populate([{ path: 'organizer', select: 'name' }, { path: 'participants', select: 'name' }])
+    .sort({ scheduledAt: -1 }).limit(50).lean();
+
   const stats = await statsByClient([c._id]);
-  res.json({ ...c, requirements, stats: stats[String(c._id)] || null });
+  res.json({ ...c, requirements, meetings, stats: stats[String(c._id)] || null });
 });
 
 /* ---------- create a lead ---------- */

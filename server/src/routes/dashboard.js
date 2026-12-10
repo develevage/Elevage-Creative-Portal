@@ -11,6 +11,7 @@ import { funnelSort } from './tasks.js';
 import { onTimeStats } from '../services/streaks.js';
 import { annotateTiming, avgMs } from '../services/timing.js';
 import Client from '../models/Client.js';
+import Meeting from '../models/Meeting.js';
 import { statsByClient } from './clients.js';
 
 const router = Router();
@@ -49,6 +50,39 @@ async function timingOverview(monthStart, liveTasks) {
     avgActive: avgMs(delivered.map((t) => t.timing.activeMs)),
     avgTurnaround: avgMs(delivered.map((t) => t.timing.turnaroundMs)),
   };
+}
+
+/*
+ * 📅 The meetings a person needs to know about: the ones they are organising
+ * or attending, soonest first. Managers also get everything else coming up,
+ * so a coordinator can see the week across the whole team.
+ */
+async function upcomingMeetings(u, manager) {
+  const from = new Date(Date.now() - 2 * 3600000); // a meeting running right now still counts
+  const mine = await Meeting.find({
+    status: 'scheduled', scheduledAt: { $gte: from },
+    $or: [{ organizer: u._id }, { participants: u._id }],
+  })
+    .select('code title scheduledAt durationMins mode location status client organizer participants')
+    .populate([{ path: 'client', select: 'name tag' }, { path: 'organizer', select: 'name' }, { path: 'participants', select: 'name' }])
+    .sort({ scheduledAt: 1 }).limit(8).lean();
+
+  const out = { mine, team: [], counts: { mine: mine.length, team: 0 } };
+  if (manager) {
+    const ids = mine.map((m) => m._id);
+    out.team = await Meeting.find({ status: 'scheduled', scheduledAt: { $gte: from }, _id: { $nin: ids } })
+      .select('code title scheduledAt durationMins mode client organizer')
+      .populate([{ path: 'client', select: 'name tag' }, { path: 'organizer', select: 'name' }])
+      .sort({ scheduledAt: 1 }).limit(8).lean();
+    out.counts.team = out.team.length;
+    out.counts.needMinutes = await Meeting.countDocuments({ status: 'scheduled', scheduledAt: { $lt: from } });
+  } else {
+    out.counts.needMinutes = await Meeting.countDocuments({
+      status: 'scheduled', scheduledAt: { $lt: from },
+      $or: [{ organizer: u._id }, { participants: u._id }],
+    });
+  }
+  return out;
 }
 
 /*
@@ -240,7 +274,9 @@ router.get('/', async (req, res) => {
       // 👤 Who has no task assigned right now
             availability: await teamAvailability(staff, internal, now),
       // 🏢 Client analytics: busiest clients and the hot/warm/cold split
-      clients: await clientOverview(),
+           clients: await clientOverview(),
+      // 📅 Meetings coming up, mine and the team's
+      meetings: await upcomingMeetings(u, true),
       conflicts: active.filter((t) => t.conflict?.active),
       today: active.filter((t) => t.deadline && new Date(t.deadline) <= eod),
       pendingTaskReview: review.slice(0, 15),
@@ -309,6 +345,9 @@ router.get('/', async (req, res) => {
       },
     };
   }
+
+  // 📅 Meetings for anyone who is not a manager (BD, staff, raisers)
+  if (!isManager(u)) out.meetings = await upcomingMeetings(u, false);
 
   res.json(out);
 });

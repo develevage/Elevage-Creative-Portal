@@ -81,3 +81,15 @@ export const CLIENT_TAGS = {
   cold: { label: 'Cold', hint: 'Early stage or gone quiet' },
 };
 export const CLIENT_TAG_RANK = { hot: 0, warm: 1, cold: 2 };
+
+// Client meetings, run by Business Development
+export const MEETING_STATUS = {
+  scheduled: 'Scheduled',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+export const MEETING_MODES = {
+  in_person: { label: 'In person', hint: 'At their office or ours' },
+  call: { label: 'Phone call', hint: 'A call, no video' },
+  online: { label: 'Online', hint: 'Meet, Zoom, Teams — paste the link' },
+};

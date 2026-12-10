@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Inbox, ListOrdered, Bell, BarChart3, Users, Plus, LogOut, Settings, History, Layers, Truck, Megaphone, SlidersHorizontal, Menu, X, Timer, Building2 } from 'lucide-react';
+import { LayoutDashboard, Inbox, ListOrdered, Bell, BarChart3, Users, Plus, LogOut, Settings, History, Layers, Truck, Megaphone, SlidersHorizontal, Menu, X, Timer, Building2, CalendarClock } from 'lucide-react';
 import BellPopup from './BellPopup.jsx';
 import { Brand } from './Brand.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -77,7 +77,8 @@ export default function Layout() {
     showTasks && { to: '/tasks', label: 'Task Management', short: 'Tasks', icon: ListOrdered },
     showTasks && { to: '/funnel', label: 'Priority Funnel', short: 'Funnel', icon: Layers },
     showTasks && { to: '/time', label: 'Time Tracking', short: 'Time', icon: Timer },
-        { to: '/clients', label: 'Clients', short: 'Clients', icon: Building2 },
+            { to: '/clients', label: 'Clients', short: 'Clients', icon: Building2 },
+    { to: '/meetings', label: 'Meetings', short: 'Meetings', icon: CalendarClock },
     manager && { to: '/outsourced', label: 'Outsourced Projects', short: 'Outsourced', icon: Truck },
     (manager || marketing) && { to: '/campaigns', label: 'Campaigns & usage', short: 'Campaigns', icon: Megaphone },
     { to: '/notifications', label: 'Notifications', short: 'Alerts', icon: Bell, count: unread },
