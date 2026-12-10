@@ -870,3 +870,27 @@ a.tile:hover, button.tile:hover { border-color: var(--coral); }
 }
 /* Business Development department tag */
 .t-business { --t: #6b4bb8; --ts: #eee9fa; }
+
+/* ================= v9: sidebar overflow =================
+ * The nav outgrew the viewport once Time Tracking and Clients were added, so
+ * the account row (and its Sign out button) fell off the bottom with no way to
+ * reach it. Brand stays pinned at the top, the account row at the bottom, and
+ * only the link list scrolls.
+ *
+ * min-height:0 is the load-bearing line: without it a flex item refuses to
+ * shrink below its content height, so overflow-y never actually scrolls.
+ */
+.sidebar { overflow: hidden; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+.sidebar .side-top { flex: none; }
+.nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.sidebar .side-new, .sidebar .side-user { flex: none; }
+
+/* a quiet scrollbar that suits the dark panel */
+.nav::-webkit-scrollbar { width: 6px; }
+.nav::-webkit-scrollbar-track { background: transparent; }
+.nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+.nav::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+.nav { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+
+/* mobile drawer: clear the home indicator so Sign out is never half-hidden */
+.drawer { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
