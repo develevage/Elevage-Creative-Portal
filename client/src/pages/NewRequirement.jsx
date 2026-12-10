@@ -7,25 +7,27 @@ import { Empty } from '../components/ui.jsx';
 import { canRaise, isManager } from '../utils.js';
 
 const TEAM_HINT = {
+  content: 'copywriting, scripts, captions',
   creative: 'design, video edit, posters',
   production: 'shoots, printing, production work',
 };
-
 export default function NewRequirement() {
   const { user, meta } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
-  const [campaigns, setCampaigns] = useState([]);
+    const [campaigns, setCampaigns] = useState([]);
+  const [clients, setClients] = useState([]);
   const director = user.role === 'director';
   const [f, setF] = useState({
-    title: '', description: '', purpose: '', type: 'poster', usageType: '', campaign: '',
+       title: '', description: '', purpose: '', type: 'poster', usageType: '', campaign: '', client: '',
     priority: director ? 'high' : 'medium', deadline: '', references: '', department: user.department || '',
     targetDepartments: ['creative'], // directors only: which teams get the request
   });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { api('/campaigns').then(setCampaigns).catch(() => {}); }, []);
+ useEffect(() => { api('/campaigns').then(setCampaigns).catch(() => {}); }, []);  useEffect(() => { api('/campaigns').then(setCampaigns).catch(() => {}); }, []);
+  useEffect(() => { api('/clients').then(setClients).catch(() => {}); }, []);
 
   if (!canRaise(user, meta)) return <Empty title="Your department doesn't raise requirements">Creative staff and vendors receive tasks from the coordinator instead.</Empty>;
 
@@ -42,7 +44,7 @@ export default function NewRequirement() {
     setBusy(true);
     try {
       const r = await post('/requirements', {
-        ...f, deadline: f.deadline || undefined, department: f.department || null, campaign: f.campaign || null,
+          ...f, deadline: f.deadline || undefined, department: f.department || null, campaign: f.campaign || null, client: f.client || null,
         references: f.references.split('\n').map((s) => s.trim()).filter(Boolean),
       });
       toast(director
@@ -114,6 +116,14 @@ export default function NewRequirement() {
                 {Object.entries(meta.DEPARTMENTS).filter(([, d]) => d.raises).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}
               </select>
             ) : <input className="input" value={meta.DEPARTMENTS[user.department]?.label} disabled />}
+          </label>
+                   <label className="field">
+            <span>Client <span className="muted">(optional)</span></span>
+            <select className="select" value={f.client} onChange={(e) => set('client', e.target.value)}>
+              <option value="">No client</option>
+              {clients.map((c) => <option key={c._id} value={c._id}>{c.name}{c.tag ? ` · ${c.tag}` : ''}</option>)}
+            </select>
+            <small>Links this work to a client so it shows in their analytics.</small>
           </label>
           <label className="field">
             <span>Campaign <span className="muted">(optional)</span></span>

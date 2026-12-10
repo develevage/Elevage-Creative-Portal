@@ -92,6 +92,109 @@ function AlertPopup() {
 
 /* ---------------- Director / Admin / Coordinator ---------------- */
 /*
+ * 🏢 Client analytics — which clients bring the most work, and how the lead
+ * list splits across hot / warm / cold.
+ */
+function ClientStats({ c, meta }) {
+  if (!c || !c.counts.total) return null;
+  return (
+    <Panel title="Clients" link={<Link to="/clients" className="small">Open clients</Link>}>
+      <div className="mini-stats">
+        <span className="ms lead-hot">Hot <b>{c.counts.hot}</b></span>
+        <span className="ms lead-warm">Warm <b>{c.counts.warm}</b></span>
+        <span className="ms lead-cold">Cold <b>{c.counts.cold}</b></span>
+        <span className="ms f-grey">Requirements <b>{c.totals.requirements}</b></span>
+        <span className="ms f-green">Delivered <b>{c.totals.completed}</b></span>
+      </div>
+
+      {c.top.length === 0 ? (
+        <Empty title="No work linked to a client yet">
+          Pick a client when raising a requirement and it will show up here.
+        </Empty>
+      ) : (
+        <div className="table-wrap">
+          <table className="people">
+            <thead><tr><th>Client</th><th>Lead</th><th>Requirements</th><th>Done</th><th>Tasks done</th></tr></thead>
+            <tbody>
+              {c.top.map((x) => (
+                <tr key={x._id}>
+                  <td>
+                    <Link to={`/requirements?client=${x._id}`} style={{ fontWeight: 600, textDecoration: 'none' }}>{x.name}</Link>
+                    <span className="code" style={{ display: 'block' }}>{x.code}</span>
+                  </td>
+                  <td><span className={`pill lead-${x.tag}`}>{meta.CLIENT_TAGS?.[x.tag]?.label || x.tag}</span></td>
+                  <td className="mono"><b>{x.stats.requirements.total}</b></td>
+                  <td className="mono">{(x.stats.requirements.completed + x.stats.requirements.fulfilled) || '–'}</td>
+                  <td className="mono">{x.stats.tasks.completed || '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/*
+ * 👤 Who's free— staff with no active task, longest idle first, so a
+ * coordinator can see at a glance who to hand the next requirement to.
+ */
+function Availability({ a, meta }) {
+  if (!a) return null;
+  const { free, busy, counts } = a;
+  return (
+    <Panel
+      title={`Who's free · ${counts.free} of ${counts.total}`}
+      link={<Link to="/funnel" className="small">Open Priority Funnel</Link>}
+    >
+      {free.length === 0 ? (
+        <Empty title="Everyone has work">No one is sitting idle right now.</Empty>
+      ) : (
+        <div className="free-list">
+          {free.map((r) => (
+            <Link key={r.user._id} to={`/funnel?staff=${r.user._id}`} className="free-row">
+              <Avatar name={r.user.name} department={r.user.department} size="sm" />
+              <span className="who">
+                <b>{r.user.name}</b>
+                <span className="tiny muted">{meta.DEPARTMENTS[r.user.department]?.label || r.user.department}</span>
+              </span>
+              <span className="pill ready">
+                {r.freeSince ? `Free · ${ago(r.freeSince)}` : 'Free · no tasks yet'}
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {busy.length > 0 && (
+        <>
+          <hr className="sep" />
+          <p className="tiny muted" style={{ marginBottom: 8 }}>Currently loaded</p>
+          <div className="free-list">
+            {busy.slice(0, 6).map((r) => (
+              <Link key={r.user._id} to={`/funnel?staff=${r.user._id}`} className="free-row">
+                <Avatar name={r.user.name} department={r.user.department} size="sm" />
+                <span className="who">
+                  <b>{r.user.name}</b>
+                  <span className="tiny muted">
+                    {r.running ? `${r.running} in progress` : `${r.notStarted} not started`}
+                    {r.paused ? ` · ${r.paused} paused` : ''}
+                  </span>
+                </span>
+                <span className={`pill ${r.overdue ? 'late' : ''}`}>
+                  {r.active} task{r.active === 1 ? '' : 's'}{r.overdue ? ` · ${r.overdue} late` : ''}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/*
  * ⏱ Timeframe strip — what is on the clock right now, and how long work has
  * been taking. Clicking through goes to the Time Tracking page, filtered.
  */
@@ -200,8 +303,10 @@ function ManagerView({ d, meta, user }) {
         </div>
       </div>
 
-      <div className="dash-grid mt">
-        <Panel title="Priority queues" link={<Link to="/funnel" className="small">Open Priority Funnel</Link>}>
+           <div className="dash-grid mt">
+                <Availability a={d.availability} meta={meta} />
+        <ClientStats c={d.clients} meta={meta} />
+        <Panel title="Priority queues"link={<Link to="/funnel" className="small">Open Priority Funnel</Link>}>
           <div className="table-wrap">
             <table className="people">
               <thead><tr><th>Staff</th><th>High</th><th>Medium</th><th>Low</th><th>Total</th><th>Overdue</th></tr></thead>

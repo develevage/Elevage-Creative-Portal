@@ -10,6 +10,8 @@ import { annotateQueues } from '../services/ordering.js';
 import { funnelSort } from './tasks.js';
 import { onTimeStats } from '../services/streaks.js';
 import { annotateTiming, avgMs } from '../services/timing.js';
+import Client from '../models/Client.js';
+import { statsByClient } from './clients.js';
 
 const router = Router();
 router.use(protect);
@@ -21,8 +23,8 @@ const TASK_POP = [
   { path: 'vendor.user', select: 'name company' },
 ];
 const TASK_FIELDS = '-activity -comments';
-const REQ_FIELDS = 'code title type usageType department priority deadline status readyToFulfill raisedBy createdAt fulfilledAt usage updateCount updateRequests sourcing campaign performance fromDirector targetDepartments';
-const REQ_POP = [{ path: 'raisedBy', select: 'name' }, { path: 'campaign', select: 'name' }];
+const REQ_FIELDS = 'code title type usageType department priority deadline status readyToFulfill raisedBy createdAt fulfilledAt usage updateCount updateRequests sourcing campaign client performance fromDirector targetDepartments';
+const REQ_POP = [{ path: 'raisedBy', select: 'name' }, { path: 'campaign', select: 'name' }, { path: 'client', select: 'name code tag' }];
 
 /*
  * ⏱ Timeframe overview for the coordinator dashboard.
@@ -46,6 +48,80 @@ async function timingOverview(monthStart, liveTasks) {
     avgWaitToStart: avgMs(delivered.map((t) => t.timing.waitToStartMs)),
     avgActive: avgMs(delivered.map((t) => t.timing.activeMs)),
     avgTurnaround: avgMs(delivered.map((t) => t.timing.turnaroundMs)),
+  };
+}
+
+/*
+ * 🏢 Client analytics for the coordinator dashboard.
+ *
+ * Which clients bring the most work, how much of it is finished, and how the
+ * lead list is split across hot / warm / cold. Requirement and task counts
+ * come from the same roll-up the Clients page uses, so the numbers agree.
+ */
+async function clientOverview() {
+  const clients = await Client.find({ active: true }).select('name code tag').lean();
+  if (!clients.length) return { top: [], counts: { total: 0, hot: 0, warm: 0, cold: 0 }, totals: { requirements: 0, completed: 0, tasksCompleted: 0 } };
+
+  const stats = await statsByClient(clients.map((c) => c._id));
+  const rows = clients.map((c) => ({ ...c, stats: stats[String(c._id)] || null }))
+    .filter((c) => c.stats)
+    .sort((a, b) => b.stats.requirements.total - a.stats.requirements.total);
+
+  return {
+    // busiest clients first — "which client had the most requirements"
+    top: rows.slice(0, 6),
+    counts: {
+      total: clients.length,
+      hot: clients.filter((c) => c.tag === 'hot').length,
+      warm: clients.filter((c) => c.tag === 'warm').length,
+      cold: clients.filter((c) => c.tag === 'cold').length,
+      withWork: rows.length,
+    },
+    totals: {
+      requirements: rows.reduce((n, c) => n + c.stats.requirements.total, 0),
+      completed: rows.reduce((n, c) => n + c.stats.requirements.completed + c.stats.requirements.fulfilled, 0),
+      tasksCompleted: rows.reduce((n, c) => n + c.stats.tasks.completed, 0),
+    },
+  };
+}
+
+/*
+ * 👤 Who is free right now.
+ *
+ * "Free" means no active internal task assigned — nothing open, assigned,
+ * in progress or paused. `freeSince` is when they closed their last task, so
+ * the dashboard can say "free for 2 days" rather than just "free", which is
+ * what tells a coordinator who has been idle longest.
+ */
+async function teamAvailability(staff, internal, now) {
+  const lastClosed = await Task.aggregate([
+    { $match: { status: 'closed', assignee: { $ne: null } } },
+    { $group: { _id: '$assignee', at: { $max: '$closedAt' } } },
+  ]);
+  const closedBy = Object.fromEntries(lastClosed.map((x) => [String(x._id), x.at]));
+
+  const rows = staff.map((p) => {
+    const mine = internal.filter((t) => String(t.assignee?._id) === String(p._id));
+    return {
+      user: p,
+      active: mine.length,
+      running: mine.filter((t) => t.status === 'in_progress').length,
+      paused: mine.filter((t) => t.status === 'paused').length,
+      notStarted: mine.filter((t) => t.status === 'assigned').length,
+      overdue: mine.filter((t) => t.deadline && new Date(t.deadline) < now).length,
+      free: mine.length === 0,
+      freeSince: mine.length === 0 ? closedBy[String(p._id)] || null : null,
+    };
+  });
+
+  const free = rows.filter((r) => r.free)
+    // longest idle first — those are the people to give work to
+    .sort((a, b) => new Date(a.freeSince || 0) - new Date(b.freeSince || 0));
+  const busy = rows.filter((r) => !r.free).sort((a, b) => b.active - a.active);
+  return {
+    free, busy,
+    byDepartment: Object.fromEntries(WORK_DEPARTMENTS.map((d) => [d, free.filter((r) => r.user.department === d).length])),
+    counts: { free: free.length, busy: busy.length, total: rows.length },
   };
 }
 
@@ -160,7 +236,11 @@ router.get('/', async (req, res) => {
       directorWaiting,
       // ⏱ Timeframe at a glance: what is on the clock right now, and how the
       // team has been performing on "picked up → started → delivered".
-      timing: await timingOverview(monthStart, internal),
+            timing: await timingOverview(monthStart, internal),
+      // 👤 Who has no task assigned right now
+            availability: await teamAvailability(staff, internal, now),
+      // 🏢 Client analytics: busiest clients and the hot/warm/cold split
+      clients: await clientOverview(),
       conflicts: active.filter((t) => t.conflict?.active),
       today: active.filter((t) => t.deadline && new Date(t.deadline) <= eod),
       pendingTaskReview: review.slice(0, 15),

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Requirement from '../models/Requirement.js';
 import Task from '../models/Task.js';
 import Campaign from '../models/Campaign.js';
+import Client from '../models/Client.js';
 import { categoryMap } from '../models/Category.js';
 import { nextSeq } from '../models/Counter.js';
 import { protect, noVendor, isManager, isAdmin, canRaise, canMarkUsage } from '../middleware/auth.js';
@@ -24,6 +25,7 @@ const POP = [
   { path: 'approvedBy', select: 'name' },
   { path: 'fulfilledBy', select: 'name' },
   { path: 'campaign', select: 'name active startDate endDate' },
+    { path: 'client', select: 'name code tag contact' },
   { path: 'usage.by', select: 'name' },
   { path: 'performance.by', select: 'name' },
   { path: 'updateRequests.requestedBy', select: 'name' },
@@ -63,10 +65,16 @@ async function checkCampaign(id) {
   if (!valid(id)) return false;
   return (await Campaign.findById(id).select('_id name')) || false;
 }
+// Which client this requirement is for. null = none chosen, false = bad id.
+async function checkClient(id) {
+  if (!id) return null;
+  if (!valid(id)) return false;
+  return (await Client.findById(id).select('_id name')) || false;
+}
 
 /* ---------- Requirement Zone ---------- */
 router.get('/', async (req, res) => {
-  const { status = 'open', department, type, usageType, campaign, sourcing, priority, performance, mine, q } = req.query;
+   const { status = 'open', department, type, usageType, campaign, client, sourcing, priority, performance, mine, q } = req.query;
   const f = {};
   if (status === 'open') f.status = { $in: OPEN_REQUIREMENT };
   else if (status === 'ongoing') f.status = { $in: ['approved', 'assigned', 'in_progress'] };
@@ -76,6 +84,7 @@ router.get('/', async (req, res) => {
   if (type) f.type = type;
   if (usageType) f.usageType = usageType;
   if (campaign && valid(campaign)) f.campaign = campaign;
+    if (client && valid(client)) f.client = client;
   if (sourcing) f.sourcing = sourcing;
   if (priority) f.priority = priority;
   if (performance) f['performance.rating'] = performance;
@@ -85,7 +94,7 @@ router.get('/', async (req, res) => {
   if (q) { const rx = new RegExp(escapeRx(q), 'i'); f.$or = [{ title: rx }, { code: rx }, { description: rx }]; }
 
   const list = await Requirement.find(f).select('-activity -comments')
-    .populate([{ path: 'raisedBy', select: 'name department' }, { path: 'campaign', select: 'name' }])
+       .populate([{ path: 'raisedBy', select: 'name department' }, { path: 'campaign', select: 'name' }, { path: 'client', select: 'name code tag' }])
     .sort({ createdAt: -1 }).limit(500).lean();
   const tasks = await Task.find({ requirement: { $in: list.map((r) => r._id) } })
     .select('requirement status department assignee sourcing vendor.name').populate('assignee', 'name').lean();
@@ -97,14 +106,16 @@ router.get('/', async (req, res) => {
 /* ---------- A. Raise ---------- */
 router.post('/', async (req, res) => {
   if (!canRaise(req.user)) return fail(res, 403, 'Your department cannot raise requirements.');
-  const { title, description, purpose, type, usageType, campaign, priority = 'medium', deadline, references, department } = req.body;
+    const { title, description, purpose, type, usageType, campaign, client, priority = 'medium', deadline, references, department } = req.body;
   if (!title?.trim()) return fail(res, 400, 'Give the requirement a title.');
   if (!REQUIREMENT_TYPES[type]) return fail(res, 400, 'Pick the creative format.');
   const cat = await checkCategory(usageType);
   if (!cat) return fail(res, 400, 'Pick the requirement type (Campaign Creative, Daily Poster, …).');
   if (!PRIORITIES.includes(priority)) return fail(res, 400, 'Pick a priority.');
-  const camp = await checkCampaign(campaign);
+   const camp = await checkCampaign(campaign);
   if (camp === false) return fail(res, 400, 'Pick a valid campaign.');
+  const cl = await checkClient(client);
+  if (cl === false) return fail(res, 400, 'Pick a valid client.');
   const dept = isManager(req.user) ? (department || req.user.department || null) : req.user.department;
   if (dept && !DEPARTMENTS[dept]) return fail(res, 400, 'Pick a valid department.');
   
@@ -117,7 +128,7 @@ router.post('/', async (req, res) => {
 
   const doc = new Requirement({
     code: `REQ-${String(await nextSeq('requirement')).padStart(4, '0')}`,
-    title: title.trim(), description, purpose, type, usageType, campaign: camp?._id || null, priority, department: dept,
+    title: title.trim(), description, purpose, type, usageType, campaign: camp?._id || null, client: cl?._id || null, priority, department: dept,
     deadline: deadline || undefined,
        references: (references || []).map((s) => s.trim()).filter(Boolean),
     raisedBy: req.user._id,
@@ -178,10 +189,15 @@ router.patch('/:id', async (req, res) => {
   const owner = String(doc.raisedBy) === String(req.user._id);
   if (!OPEN_REQUIREMENT.includes(doc.status)) return fail(res, 400, 'This requirement is closed.');
   if (!isManager(req.user) && !(owner && doc.status === 'new')) return fail(res, 403, 'You can edit this only until the coordinator approves it.');
-  const { title, description, purpose, type, usageType, campaign, priority, deadline, references, department } = req.body;
+    const { title, description, purpose, type, usageType, campaign, client, priority, deadline, references, department } = req.body;
   if (type && !REQUIREMENT_TYPES[type]) return fail(res, 400, 'Pick a creative format.');
   if (usageType && usageType !== doc.usageType && !(await checkCategory(usageType))) return fail(res, 400, 'Pick a requirement type.');
   if (priority && !PRIORITIES.includes(priority)) return fail(res, 400, 'Pick a priority.');
+  if (client !== undefined) {
+    const cl = await checkClient(client);
+    if (cl === false) return fail(res, 400, 'Pick a valid client.');
+    doc.client = cl?._id || null;
+  }
   if (campaign !== undefined) {
     const camp = await checkCampaign(campaign);
     if (camp === false) return fail(res, 400, 'Pick a valid campaign.');

@@ -84,7 +84,7 @@ export default function PriorityFunnel() {
           </section>
         ))}
       </div>
-      {!queues.length && <Empty title="No staff in this department">Add Creative or Production staff from <Link to="/users">Users & roles</Link>.</Empty>}
+            {!queues.length && <Empty title="No staff in this department">Add Content Creator, Creative or Production staff from <Link to="/users">Users & roles</Link>.</Empty>}
     </>
   );
 }

@@ -35,7 +35,9 @@ const requirementSchema = new Schema(
     purpose: { type: String, trim: true }, // usage purpose
     type: { type: String, enum: Object.keys(REQUIREMENT_TYPES), required: true }, // creative format
     usageType: { type: String, default: null }, // requirement category key (Category collection)
-    campaign: { type: Schema.Types.ObjectId, ref: 'Campaign', default: null },
+        campaign: { type: Schema.Types.ObjectId, ref: 'Campaign', default: null },
+    // Which client this work is for — set by the raiser, powers client analytics
+    client: { type: Schema.Types.ObjectId, ref: 'Client', default: null },
     department: { type: String, enum: [...Object.keys(DEPARTMENTS), null], default: null }, // raising department
     priority: { type: String, enum: PRIORITIES, default: 'medium' },
     deadline: Date,
@@ -85,6 +87,7 @@ const requirementSchema = new Schema(
 requirementSchema.index({ status: 1, department: 1 });
 requirementSchema.index({ raisedBy: 1, status: 1 });
 requirementSchema.index({ campaign: 1 });
+requirementSchema.index({ client: 1, status: 1 });
 requirementSchema.index({ fromDirector: 1, status: 1 });
 requirementSchema.methods.log = function log(user, message) {
   this.activity.push({ user: user?._id || user, message });

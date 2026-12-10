@@ -22,13 +22,14 @@ const TABS = [
 ];
 
 // Filters kept in the URL (so links like /requirements?fromDirector=true work)
-const KEYS = ['department', 'type', 'usageType', 'campaign', 'sourcing', 'priority', 'performance', 'mine', 'fromDirector'];
+const KEYS = ['department', 'type', 'usageType', 'campaign', 'client', 'sourcing', 'priority', 'performance', 'mine', 'fromDirector'];
 
 export default function Requirements() {
   const { user, meta } = useAuth();
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState(null);
-  const [campaigns, setCampaigns] = useState([]);
+   const [campaigns, setCampaigns] = useState([]);
+  const [clients, setClients] = useState([]);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
 
@@ -39,6 +40,7 @@ export default function Requirements() {
   const clearFilters = () => { const n = new URLSearchParams(); if (params.get('status')) n.set('status', params.get('status')); setParams(n, { replace: true }); setQ(''); };
 
   useEffect(() => { api('/campaigns?all=true').then(setCampaigns).catch(() => {}); }, []);
+  useEffect(() => { api('/clients?all=true').then(setClients).catch(() => {}); }, []);
   useEffect(() => {
     const t = setTimeout(() => {
       const qs = new URLSearchParams({ status });
@@ -76,6 +78,10 @@ export default function Requirements() {
         <select className="select" value={p.department} onChange={(e) => setParam('department', e.target.value)} aria-label="Department">
           <option value="">All departments</option>
           {Object.entries(meta.DEPARTMENTS).filter(([, d]) => d.raises).map(([k, d]) => <option key={k} value={k}>{d.label}</option>)}
+        </select>
+          <select className="select" value={p.client} onChange={(e) => setParam('client', e.target.value)} aria-label="Client">
+          <option value="">Any client</option>
+          {clients.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
         </select>
         <select className="select" value={p.campaign} onChange={(e) => setParam('campaign', e.target.value)} aria-label="Campaign">
           <option value="">Any campaign</option>

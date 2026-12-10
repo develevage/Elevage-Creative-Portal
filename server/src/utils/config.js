@@ -14,6 +14,10 @@ export const DEPARTMENTS = {
   // Both "work" departments, so both can be given tasks on the same requirement.
   content: { label: 'Content Creator', raises: false, works: true },
   creative: { label: 'Creative Department', raises: false, works: true },
+  // Business Development owns the client list (leads). raises:true lets them
+  // raise requirements for their own clients too — set it to false if BD
+  // should only manage clients and never raise work.
+  business: { label: 'Business Development', raises: true, works: false },
 };
 export const WORK_DEPARTMENTS = Object.keys(DEPARTMENTS).filter((d) => DEPARTMENTS[d].works);
 
@@ -69,3 +73,11 @@ export const OUTSOURCE_STATUS = {
 export const ACTIVE_TASK = ['open', 'assigned', 'in_progress', 'paused'];
 
 export const PERFORMANCE = { high: 'High Performing', medium: 'Medium', low: 'Low Performing', rejected: 'Rejected' };
+
+// How warm a lead is, set by Business Development
+export const CLIENT_TAGS = {
+  hot: { label: 'Hot', hint: 'Ready to buy — follow up now' },
+  warm: { label: 'Warm', hint: 'Interested, needs nurturing' },
+  cold: { label: 'Cold', hint: 'Early stage or gone quiet' },
+};
+export const CLIENT_TAG_RANK = { hot: 0, warm: 1, cold: 2 };

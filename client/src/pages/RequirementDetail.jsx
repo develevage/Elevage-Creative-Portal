@@ -358,6 +358,12 @@ export default function RequirementDetail() {
             <PerformancePill rating={r.performance?.rating} meta={meta} />
           </div>
           <h1>{r.title}</h1>
+                   {r.client?.name && (
+            <p className="small muted" style={{ marginTop: 6 }}>
+              Client: <Link to={`/requirements?client=${r.client._id}`}><b>{r.client.name}</b></Link>
+              {r.client.tag && <span className={`pill lead-${r.client.tag}`} style={{ marginLeft: 8 }}>{meta.CLIENT_TAGS?.[r.client.tag]?.label || r.client.tag}</span>}
+            </p>
+          )}
           {r.campaign?.name && <p className="small muted" style={{ marginTop: 6 }}>Campaign: <b>{r.campaign.name}</b></p>}
         </div>
         <div className="row">

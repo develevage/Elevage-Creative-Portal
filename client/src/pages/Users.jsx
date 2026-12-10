@@ -10,7 +10,7 @@ const ROLE_HELP = {
   director: 'Director (CEO): same full access as Admin – users, requirement types, reports, audit log and delete.',
   admin: 'Full access: users, requirement types, reports, audit log and delete.',
   coordinator: 'Reviews and approves requirements, assigns or outsources tasks, sets priorities, reviews work, sends alerts.',
-  staff: 'Raises requirements (Marketing, Tech, Outlet, Production) and/or works on tasks (Creative, Production).',
+    staff: 'Raises requirements (Marketing, Tech, Outlet, Production) and/or works on tasks (Content Creator, Creative, Production).',
   vendor: 'Limited access: sees only the outsourced projects sent to them. Can mark them ongoing, pause/resume and submit Drive links.',
 };
 
