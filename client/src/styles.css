@@ -28,7 +28,7 @@
   --content: #a62c74;     --content-soft: #fae3f1;
   --production: #0f7d8c;  --production-soft: #ddf0f2;
   --tech: #3a5bbf;        --tech-soft: #e5eaf9;
-  --outlet: #b4740a;      --outlet-soft: #fbf0da;
+   --outlet: #b4740a;      --outlet-soft: #fbf0da;   /* kept: used by the "For Printing" usage pill */
 
   /* legacy aliases kept so older class names still resolve */
   --camera: #b4740a;      --camera-soft: #fbf0da;

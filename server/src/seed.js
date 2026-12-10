@@ -42,7 +42,7 @@ async function run() {
   const coord = await mk('Meera Nair (Coordinator)', 'coordinator@elevageadvertising.com', 'coordinator');
   const anu = await mk('Anu Raj', 'anu@elevageadvertising.com', 'staff', 'marketing');
   const tom = await mk('Tom Varghese', 'tom@elevageadvertising.com', 'staff', 'tech');
-  const riya = await mk('Riya Menon', 'riya@elevageadvertising.com', 'staff', 'outlet');
+    const riya = await mk('Riya Menon', 'riya@elevageadvertising.com', 'staff', 'business');
   const rahul = await mk('Rahul Dev', 'rahul@elevageadvertising.com', 'staff', 'production');
   const sneha = await mk('Sneha Pillai', 'sneha@elevageadvertising.com', 'staff', 'creative');
   const arjun = await mk('Arjun Kurian', 'arjun@elevageadvertising.com', 'staff', 'creative');

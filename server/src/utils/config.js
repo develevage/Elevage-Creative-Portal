@@ -7,8 +7,7 @@ export const ADMIN_ROLES = ['admin', 'director'];
 export const MANAGER_ROLES = [...ADMIN_ROLES, 'coordinator'];
 export const DEPARTMENTS = {
   marketing: { label: 'Marketing Team', raises: true, works: false },
-  tech: { label: 'Tech/Dev Team', raises: true, works: false },
-  outlet: { label: 'Outlet Coordinator', raises: true, works: false },
+   tech: { label: 'Tech/Dev Team', raises: true, works: false },
   production: { label: 'Production Department', raises: true, works: true },
   // Content Creator writes the copy/script first; Creative then designs from it.
   // Both "work" departments, so both can be given tasks on the same requirement.
