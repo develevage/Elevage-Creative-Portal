@@ -131,7 +131,9 @@ export const fmtMomentShort = (d) => (d
  * twice, which adding it to activeMs would do.
  */
 export const liveActive = (timing, now = Date.now()) => {
-  if (!timing) return 0;
+  if (!timing) return null;
+  // Never started → no hands-on figure at all, so the cell reads "—" and not "<1m".
+  if (!timing.startedAt && !timing.running) return null;
   if (!timing.running || !timing.runningSince) return timing.activeMs || 0;
   const banked = timing.bankedMs ?? 0;
   return banked + Math.max(0, now - new Date(timing.runningSince));

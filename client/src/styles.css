@@ -931,3 +931,9 @@ a.tile:hover, button.tile:hover { border-color: var(--coral); }
   .meet-head { gap: 10px; }
   .meet-when { width: 54px; }
 }
+/* ================= v11: client on the requirement card ================= */
+.pill.client-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--line-2); color: var(--ink); font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.client-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.pill.client-pill.lead-dot-hot i { background: var(--lead-hot); }
+.pill.client-pill.lead-dot-warm i { background: var(--lead-warm); }
+.pill.client-pill.lead-dot-cold i { background: var(--lead-cold); }

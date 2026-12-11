@@ -23,8 +23,13 @@ export default function RequirementCard({ r, meta }) {
           {tasks.map((t) => <i key={t._id} className={`seg-p s-${t.status}`} />)}
         </div>
       )}
-      <div className="spread small">
+           <div className="spread small">
         <span className="row" style={{ gap: 6 }}>
+          {r.client && (
+            <span className={`pill client-pill lead-dot-${r.client.tag || 'cold'}`} title={`Client: ${r.client.name}${r.client.code ? ` (${r.client.code})` : ''}`}>
+              <i />{r.client.name}
+            </span>
+          )}
           <UsageTag value={r.usageType} meta={meta} />
           <DeptTag dept={r.department} meta={meta} />
           {r.sourcing === 'outsourced' && <span className="pill out-tag">Outsourced</span>}
