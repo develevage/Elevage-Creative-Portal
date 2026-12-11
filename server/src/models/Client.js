@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CLIENT_TAGS } from '../utils/config.js';
+import { CLIENT_TAGS, CLIENT_STAGES } from '../utils/config.js';
 import { audit } from './AuditLog.js';
 
 const { Schema } = mongoose;
@@ -19,7 +19,9 @@ const noteSchema = new Schema({
  */
 const clientSchema = new Schema(
   {
-    code: { type: String, unique: true },
+    code: { type: String, unique: true },                    // LED-0001 while a lead, CLT-0001 once converted
+    leadCode: { type: String, default: null },               // the LED-#### it carried before conversion
+    stage: { type: String, enum: Object.keys(CLIENT_STAGES), default: 'lead' },
     name: { type: String, required: true, trim: true },      // company / client name
     contact: { type: String, trim: true },                   // person to speak to
     phone: { type: String, trim: true },
@@ -35,13 +37,18 @@ const clientSchema = new Schema(
     active: { type: Boolean, default: true },
     owner: { type: Schema.Types.ObjectId, ref: 'User', default: null },   // the BD person on the account
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    // Pipeline milestones
+    convertedAt: Date,
+    convertedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    lostAt: Date,
+    lostReason: { type: String, trim: true },
 
     notes: [noteSchema],
   },
   { timestamps: true }
 );
 
-clientSchema.index({ active: 1, tag: 1, name: 1 });
+clientSchema.index({ stage: 1, active: 1, tag: 1, name: 1 });
 clientSchema.index({ name: 1 });
 
 clientSchema.methods.log = function log(user, message) {

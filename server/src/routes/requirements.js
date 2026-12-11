@@ -66,10 +66,15 @@ async function checkCampaign(id) {
   return (await Campaign.findById(id).select('_id name')) || false;
 }
 // Which client this requirement is for. null = none chosen, false = bad id.
+/*
+ * Only a converted client can carry work. A lead is still a prospect — if you
+ * need a pitch deck for one, convert them first (or drop the stage filter
+ * below to allow it).
+ */
 async function checkClient(id) {
   if (!id) return null;
   if (!valid(id)) return false;
-  return (await Client.findById(id).select('_id name')) || false;
+  return (await Client.findOne({ _id: id, stage: 'client' }).select('_id name')) || false;
 }
 
 /* ---------- Requirement Zone ---------- */
@@ -115,7 +120,7 @@ router.post('/', async (req, res) => {
    const camp = await checkCampaign(campaign);
   if (camp === false) return fail(res, 400, 'Pick a valid campaign.');
   const cl = await checkClient(client);
-  if (cl === false) return fail(res, 400, 'Pick a valid client.');
+  if (cl === false) return fail(res, 400, 'Pick a converted client — leads cannot have work raised for them.');
   const dept = isManager(req.user) ? (department || req.user.department || null) : req.user.department;
   if (dept && !DEPARTMENTS[dept]) return fail(res, 400, 'Pick a valid department.');
   

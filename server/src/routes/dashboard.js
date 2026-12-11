@@ -12,7 +12,7 @@ import { onTimeStats } from '../services/streaks.js';
 import { annotateTiming, avgMs } from '../services/timing.js';
 import Client from '../models/Client.js';
 import Meeting from '../models/Meeting.js';
-import { statsByClient } from './clients.js';
+import { statsByClient, meetingsByClient } from './clients.js';
 
 const router = Router();
 router.use(protect);
@@ -92,8 +92,43 @@ async function upcomingMeetings(u, manager) {
  * lead list is split across hot / warm / cold. Requirement and task counts
  * come from the same roll-up the Clients page uses, so the numbers agree.
  */
+/*
+ * 🌡️ The Business Development pipeline — leads only.
+ *
+ * Hot/warm/cold is the headline, but a lead with no meeting booked is the one
+ * that actually goes cold, so the "needsContact" list is the useful half: hot
+ * and warm leads with nothing in the diary, oldest first.
+ */
+async function leadOverview() {
+  const leads = await Client.find({ active: true, stage: 'lead' })
+    .select('name code tag createdAt owner').populate('owner', 'name')
+    .sort({ createdAt: 1 }).lean();
+
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const converted = await Client.countDocuments({ stage: 'client', convertedAt: { $gte: monthAgo } });
+  if (!leads.length) {
+    return { needsContact: [], counts: { total: 0, hot: 0, warm: 0, cold: 0, noMeeting: 0, convertedThisMonth: converted } };
+  }
+
+  const mtg = await meetingsByClient(leads.map((l) => l._id));
+  const rows = leads.map((l) => ({ ...l, meetings: mtg[String(l._id)] || { total: 0, done: 0, upcoming: 0, lastAt: null, nextAt: null } }));
+  const quiet = rows.filter((l) => !l.meetings.upcoming);
+
+  return {
+    needsContact: quiet.filter((l) => l.tag !== 'cold').slice(0, 6),
+    counts: {
+      total: rows.length,
+      hot: rows.filter((l) => l.tag === 'hot').length,
+      warm: rows.filter((l) => l.tag === 'warm').length,
+      cold: rows.filter((l) => l.tag === 'cold').length,
+      noMeeting: quiet.length,
+      convertedThisMonth: converted,
+    },
+  };
+}
+
 async function clientOverview() {
-  const clients = await Client.find({ active: true }).select('name code tag').lean();
+    const clients = await Client.find({ active: true, stage: 'client' }).select('name code tag').lean();
   if (!clients.length) return { top: [], counts: { total: 0, hot: 0, warm: 0, cold: 0 }, totals: { requirements: 0, completed: 0, tasksCompleted: 0 } };
 
   const stats = await statsByClient(clients.map((c) => c._id));
@@ -104,11 +139,8 @@ async function clientOverview() {
   return {
     // busiest clients first — "which client had the most requirements"
     top: rows.slice(0, 6),
-    counts: {
+      counts: {
       total: clients.length,
-      hot: clients.filter((c) => c.tag === 'hot').length,
-      warm: clients.filter((c) => c.tag === 'warm').length,
-      cold: clients.filter((c) => c.tag === 'cold').length,
       withWork: rows.length,
     },
     totals: {
@@ -347,7 +379,9 @@ router.get('/', async (req, res) => {
   }
 
   // 📅 Meetings for anyone who is not a manager (BD, staff, raisers)
-  if (!isManager(u)) out.meetings = await upcomingMeetings(u, false);
+    if (!isManager(u)) out.meetings = await upcomingMeetings(u, false);
+  // Business Development sees its own pipeline on the dashboard too
+  if (!isManager(u) && u.department === 'business') out.leads = await leadOverview();
 
   res.json(out);
 });

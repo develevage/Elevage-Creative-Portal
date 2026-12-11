@@ -18,7 +18,7 @@ const canOrganise = (u) => isManager(u) || u.department === 'business';
 const idOf = (x) => String(x?._id || x || '');
 
 const POP = [
-  { path: 'client', select: 'name code tag contact phone email' },
+    { path: 'client', select: 'name code tag stage contact phone email' },
   { path: 'organizer', select: 'name department' },
   { path: 'participants', select: 'name department role' },
   { path: 'completedBy', select: 'name' },

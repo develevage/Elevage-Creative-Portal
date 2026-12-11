@@ -81,6 +81,18 @@ export const CLIENT_TAGS = {
 };
 export const CLIENT_TAG_RANK = { hot: 0, warm: 1, cold: 2 };
 
+/*
+ * Where a Business Development record sits in the pipeline.
+ * A record starts life as a lead (LED-0001) and becomes a client (CLT-0001)
+ * on conversion. One collection, one _id — so the meetings, notes and history
+ * a lead built up carry straight over to the client it becomes.
+ */
+export const CLIENT_STAGES = {
+  lead: { label: 'Lead', hint: 'A prospect BD is still working on' },
+  client: { label: 'Client', hint: 'Converted — work can be raised for them' },
+  lost: { label: 'Lost', hint: 'Did not convert' },
+};
+
 // Client meetings, run by Business Development
 export const MEETING_STATUS = {
   scheduled: 'Scheduled',

@@ -134,19 +134,60 @@ function UpcomingMeetings({ m, meta }) {
 }
 
 /*
- * 🏢 Client analytics — which clients bring the most work, and how the lead
- * list splits across hot / warm / cold.
+ * 🌡️ The BD pipeline — leads only. Hot/warm/cold is the headline, but a lead
+ * with nothing in the diary is the one that actually goes cold, so that list
+ * is the half worth acting on.
+ */
+function LeadPipeline({ l, meta }) {
+  if (!l || (!l.counts.total && !l.counts.convertedThisMonth)) return null;
+  return (
+    <Panel title="Lead pipeline" link={<Link to="/leads" className="small">Open leads</Link>}>
+      <div className="mini-stats">
+        <span className="ms lead-hot">Hot <b>{l.counts.hot}</b></span>
+        <span className="ms lead-warm">Warm <b>{l.counts.warm}</b></span>
+        <span className="ms lead-cold">Cold <b>{l.counts.cold}</b></span>
+        <span className="ms f-green">Converted this month <b>{l.counts.convertedThisMonth}</b></span>
+      </div>
+
+      {l.needsContact.length === 0 ? (
+        <Empty title="Every live lead has a meeting booked">
+          {l.counts.total ? 'Nothing is going quiet.' : 'Add a lead to start the pipeline.'}
+        </Empty>
+      ) : (
+        <>
+          <p className="tiny muted" style={{ marginBottom: 8 }}>
+            Nothing booked with these — oldest first
+          </p>
+          <div className="free-list">
+            {l.needsContact.map((x) => (
+              <Link key={x._id} to={`/meetings?client=${x._id}`} className="free-row">
+                <span className={`meet-dot overdue`} />
+                <span className="who">
+                  <b>{x.name}</b>
+                  <span className="tiny muted">{x.code}{x.owner?.name ? ` · ${x.owner.name}` : ''}{x.meetings.total ? ` · last met ${fmtDate(x.meetings.lastAt)}` : ' · never met'}</span>
+                </span>
+                <span className={`pill lead-${x.tag}`}>{meta.CLIENT_TAGS?.[x.tag]?.label || x.tag}</span>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/*
+ * 🏢 Client analytics — which converted clients bring the most work.
  */
 function ClientStats({ c, meta }) {
   if (!c || !c.counts.total) return null;
   return (
     <Panel title="Clients" link={<Link to="/clients" className="small">Open clients</Link>}>
-      <div className="mini-stats">
-        <span className="ms lead-hot">Hot <b>{c.counts.hot}</b></span>
-        <span className="ms lead-warm">Warm <b>{c.counts.warm}</b></span>
-        <span className="ms lead-cold">Cold <b>{c.counts.cold}</b></span>
+           <div className="mini-stats">
+        <span className="ms f-blue">Clients <b>{c.counts.total}</b></span>
         <span className="ms f-grey">Requirements <b>{c.totals.requirements}</b></span>
         <span className="ms f-green">Delivered <b>{c.totals.completed}</b></span>
+        <span className="ms f-grey">Tasks done <b>{c.totals.tasksCompleted}</b></span>
       </div>
 
       {c.top.length === 0 ? (
@@ -156,7 +197,7 @@ function ClientStats({ c, meta }) {
       ) : (
         <div className="table-wrap">
           <table className="people">
-            <thead><tr><th>Client</th><th>Lead</th><th>Requirements</th><th>Done</th><th>Tasks done</th></tr></thead>
+                       <thead><tr><th>Client</th><th>Requirements</th><th>Open</th><th>Done</th><th>Tasks done</th></tr></thead>
             <tbody>
               {c.top.map((x) => (
                 <tr key={x._id}>
@@ -164,8 +205,8 @@ function ClientStats({ c, meta }) {
                     <Link to={`/requirements?client=${x._id}`} style={{ fontWeight: 600, textDecoration: 'none' }}>{x.name}</Link>
                     <span className="code" style={{ display: 'block' }}>{x.code}</span>
                   </td>
-                  <td><span className={`pill lead-${x.tag}`}>{meta.CLIENT_TAGS?.[x.tag]?.label || x.tag}</span></td>
                   <td className="mono"><b>{x.stats.requirements.total}</b></td>
+                  <td className="mono">{x.stats.requirements.open || '–'}</td>
                   <td className="mono">{(x.stats.requirements.completed + x.stats.requirements.fulfilled) || '–'}</td>
                   <td className="mono">{x.stats.tasks.completed || '–'}</td>
                 </tr>
@@ -347,7 +388,8 @@ function ManagerView({ d, meta, user }) {
 
            <div className="dash-grid mt">
                 <Availability a={d.availability} meta={meta} />
-                <ClientStats c={d.clients} meta={meta} />
+                        <LeadPipeline l={d.leads} meta={meta} />
+        <ClientStats c={d.clients} meta={meta} />
         <UpcomingMeetings m={d.meetings} meta={meta} />
         <Panel title="Priority queues"link={<Link to="/funnel" className="small">Open Priority Funnel</Link>}>
           <div className="table-wrap">
@@ -500,7 +542,7 @@ function StaffView({ s, meta, onTake, taking }) {
 }
 
 /* ---------------- Requirement raiser (Marketing / Tech / Outlet / Production) ---------------- */
-function RaiserView({ r, meta, user, meetings }) {
+function RaiserView({ r, meta, user, meetings, leads }) {
   const fulfilledActions = (x) => (
     <>
       <Link to={`/requirements/${x._id}?do=usage`} className="btn sm usage-btn"><Flag size={14} /> Mark used</Link>
@@ -528,7 +570,12 @@ function RaiserView({ r, meta, user, meetings }) {
         </Panel>
       )}
 
-           {meetings && <div className="dash-grid mt"><UpcomingMeetings m={meetings} meta={meta} /></div>}
+           {(meetings || leads) && (
+        <div className="dash-grid mt">
+          <LeadPipeline l={leads} meta={meta} />
+          <UpcomingMeetings m={meetings} meta={meta} />
+        </div>
+      )}
 
       <div className="dash-grid mt">
         <Panel title="Ongoing requirements" note="Yellow flag">
@@ -620,7 +667,7 @@ export default function Dashboard() {
       {!isVendor(user) && <Analytics />}
       {d.vendor && <VendorView v={d.vendor} meta={meta} />}
       {isManager(user) && <ManagerView d={d} meta={meta} user={user} />}
-      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} meetings={!isManager(user) ? d.meetings : null} />}
+      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} meetings={!isManager(user) ? d.meetings : null} leads={!isManager(user) ? d.leads : null} />}
       {d.staff && <div style={{ marginTop: d.raiser ? 28 : 0 }}><StaffView s={d.staff} meta={meta} onTake={take} taking={taking} /></div>}
       {!isManager(user) && !d.staff && !d.raiser && !d.vendor && <Empty title="No department set">Ask an admin to add you to a department.</Empty>}
     </>

@@ -635,7 +635,7 @@ a.tile:hover, button.tile:hover { border-color: var(--coral); }
 .mini-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .mini-stats .ms { padding: 4px 10px; border-radius: 99px; font-size: 0.82rem; }
 .mini-stats .ms b { margin-left: 4px; }
-.ms.f-grey { background: var(--line-2); } .ms.f-yellow { background: var(--flag-yellow-soft); } .ms.f-orange { background: var(--flag-orange-soft); } .ms.f-green { background: var(--flag-green-soft); }
+.ms.f-green { background: var(--flag-green-soft); } .ms.f-blue { background: var(--flag-blue-soft); }
 
 /* charts */
 .widget-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -937,3 +937,18 @@ a.tile:hover, button.tile:hover { border-color: var(--coral); }
 .pill.client-pill.lead-dot-hot i { background: var(--lead-hot); }
 .pill.client-pill.lead-dot-warm i { background: var(--lead-warm); }
 .pill.client-pill.lead-dot-cold i { background: var(--lead-cold); }
+/* ================= v12: lead → client pipeline ================= */
+.pill.stage-lead { background: var(--flag-yellow-soft); color: var(--flag-yellow); }
+.pill.stage-client { background: var(--flag-blue-soft); color: var(--flag-blue); }
+.pill.stage-lost { background: var(--line-2); color: var(--muted); text-decoration: line-through; }
+
+.icon-btn.go { color: var(--ready); }
+.icon-btn.go:hover { background: var(--ready-soft); }
+.icon-btn.danger { color: var(--late); }
+.icon-btn.danger:hover { background: var(--late-soft); }
+
+.people tr.dimmed { opacity: 0.6; }
+.warn-text { color: var(--flag-orange); font-weight: 600; }
+.pill.lead-hot, .pill.lead-warm, .pill.lead-cold { white-space: nowrap; }
+a.plain { text-decoration: none; }
+a.plain:hover { text-decoration: underline; }

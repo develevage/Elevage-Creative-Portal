@@ -18,6 +18,26 @@ import { isManager, fmtMoment } from '../utils.js';
 
 const MODE_ICON = { in_person: MapPin, call: Phone, online: Video };
 
+/* Leads and clients in one picker, kept apart so you always know which you are booking. */
+function ClientOptions({ clients }) {
+  const leads = clients.filter((c) => c.stage === 'lead');
+  const live = clients.filter((c) => c.stage === 'client');
+  return (
+    <>
+      {leads.length > 0 && (
+        <optgroup label="Leads">
+          {leads.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+        </optgroup>
+      )}
+      {live.length > 0 && (
+        <optgroup label="Clients">
+          {live.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+        </optgroup>
+      )}
+    </>
+  );
+}
+
 /** Native datetime-local wants `YYYY-MM-DDTHH:mm` in local time. */
 const toLocalInput = (d) => {
   const x = d ? new Date(d) : new Date();
@@ -90,8 +110,8 @@ function ScheduleModal({ meeting, followUpOf, clients, people, meta, onClose, on
       <form onSubmit={save} className="stack" style={{ gap: 14 }}>
         <label className="field"><span>Client</span>
           <select className="select" value={f.client} onChange={set('client')} disabled={Boolean(followUpOf)} required>
-            <option value="">Pick a client…</option>
-            {clients.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                       <option value="">Pick a lead or client…</option>
+            <ClientOptions clients={clients} />
           </select>
         </label>
 
@@ -202,7 +222,9 @@ function MeetingCard({ m, meta, me, canOrganise, onMinutes, onFollowUp, onEdit, 
           </div>
           <p className="small muted" style={{ marginTop: 2 }}>
             {m.client?.name}
-            {m.client?.tag && <span className={`pill lead-${m.client.tag}`} style={{ marginLeft: 8 }}>{meta.CLIENT_TAGS?.[m.client.tag]?.label}</span>}
+            {m.client?.stage === 'lead'
+              ? m.client?.tag && <span className={`pill lead-${m.client.tag}`} style={{ marginLeft: 8 }}>{meta.CLIENT_TAGS?.[m.client.tag]?.label} lead</span>
+              : <span className="pill stage-client" style={{ marginLeft: 8 }}>Client</span>}
           </p>
         </div>
       </div>
@@ -283,7 +305,7 @@ export default function Meetings() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    api('/clients').then(setClients).catch(() => {});
+     api('/clients?stage=all').then(setClients).catch(() => {});
     api('/users?active=true').then((u) => setPeople(u.filter((x) => x.role !== 'vendor'))).catch(() => {});
   }, []);
 
@@ -320,8 +342,8 @@ export default function Meetings() {
           ))}
         </div>
         <select className="select" value={client} onChange={(e) => { setClient(e.target.value); setParams(e.target.value ? { client: e.target.value } : {}); }} aria-label="Client">
-          <option value="">All clients</option>
-          {clients.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                  <option value="">Everyone</option>
+          <ClientOptions clients={clients} />
         </select>
       </div>
 

@@ -44,7 +44,8 @@ export default function App() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="settings" element={<Settings />} />
                 <Route path="time" element={<TimeTracking />} />
-                <Route path="clients" element={<Clients />} />
+                        <Route path="leads" element={<Clients stage="lead" />} />
+        <Route path="clients" element={<Clients stage="client" />} />
         <Route path="meetings" element={<Meetings />} />
       </Route>
     </Routes>
