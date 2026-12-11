@@ -34,7 +34,7 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/meta', protect, async (_req, res) => res.json({
   ROLES, DEPARTMENTS, WORK_DEPARTMENTS, REQUIREMENT_TYPES, PRIORITIES, REQUIREMENT_STATUS, REQUIREMENT_FLOW,
-  OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, TASK_STATUS, OUTSOURCE_STATUS, PERFORMANCE,
+   OPEN_REQUIREMENT, FULFILLED_REQUIREMENT, TASK_STATUS, OUTSOURCE_STATUS, PERFORMANCE, CLIENT_TAGS, CLIENT_STAGES, MEETING_STATUS, MEETING_MODES,
   USAGE_TYPES: await categoryMap(), // requirement categories from the database (admin-editable)
   emailEnabled: Boolean(process.env.SMTP_HOST), driveCheck: Boolean(process.env.GOOGLE_API_KEY),
 }));
