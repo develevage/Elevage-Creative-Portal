@@ -190,4 +190,4 @@ p { margin: 0; }
 .seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
 /* ===== Surfaces ===== */
-.panel { background: var(--card); border: 1px solid var(--line); border-radius:
+.panel { background: var(--card); border: 1px solid var(--line); border-radius:}
