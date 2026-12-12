@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { resolvePeriod, inPeriod } from '../utils/period.js';
 import Requirement from '../models/Requirement.js';
 import Task from '../models/Task.js';
 import Campaign from '../models/Campaign.js';
@@ -79,8 +80,9 @@ async function checkClient(id) {
 
 /* ---------- Requirement Zone ---------- */
 router.get('/', async (req, res) => {
-   const { status = 'open', department, type, usageType, campaign, client, sourcing, priority, performance, mine, q } = req.query;
-  const f = {};
+    const { status = 'open', department, type, usageType, campaign, client, sourcing, priority, performance, mine, q } = req.query;
+  const period = resolvePeriod(req.query, 'all');
+  const f = { ...inPeriod(period, 'createdAt') };
   if (status === 'open') f.status = { $in: OPEN_REQUIREMENT };
   else if (status === 'ongoing') f.status = { $in: ['approved', 'assigned', 'in_progress'] };
   else if (status === 'ready') { f.status = { $in: ['in_progress', 'update_needed'] }; f.readyToFulfill = true; }

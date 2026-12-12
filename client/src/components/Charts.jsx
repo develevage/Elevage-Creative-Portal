@@ -55,8 +55,8 @@ export function LineChart({ points, series, height = 150 }) {
           <polyline key={s.key} fill="none" stroke={s.color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"
             points={points.map((p, i) => `${x(i)},${y(p[s.key] || 0)}`).join(' ')} />
         ))}
-        <text x={pad} y={H - 4} className="axis">{points[0]?.day?.slice(5)}</text>
-        <text x={W - pad} y={H - 4} textAnchor="end" className="axis">{points[points.length - 1]?.day?.slice(5)}</text>
+        <text x={pad} y={H - 4} className="axis">{points[0]?.label || points[0]?.day?.slice(5)}</text>
+        <text x={W - pad} y={H - 4} textAnchor="end" className="axis">{points[points.length - 1]?.label || points[points.length - 1]?.day?.slice(5)}</text>
         <text x={pad - 4} y={y(max) + 4} textAnchor="end" className="axis">{max}</text>
       </svg>
       <div className="row tiny" style={{ gap: 12, flexWrap: 'wrap' }}>
@@ -66,9 +66,51 @@ export function LineChart({ points, series, height = 150 }) {
   );
 }
 
-// Chart palette, pulled towards the Elevage coral/aubergine so charts sit
-// inside the brand rather than beside it.
+/*
+ * Chart palette, pulled towards the Elevage coral/aubergine so charts sit
+ * inside the brand rather than beside it.
+ *
+ * These are CSS variables rather than hex on purpose: the dark theme lifts
+ * every one of these hues, and a chart drawn in literal #341f5a would be
+ * invisible on a near-black card.
+ */
 export const COLORS = {
-  grey: '#7b7390', yellow: '#b4740a', green: '#11806a', orange: '#d4700f', blue: '#3a5bbf',
-  red: '#ef5656', violet: '#6b4bb8', tech: '#341f5a',
+  grey: 'var(--muted)', yellow: 'var(--flag-yellow)', green: 'var(--flag-green)',
+  orange: 'var(--flag-orange)', blue: 'var(--flag-blue)', red: 'var(--coral)',
+  violet: 'var(--violet)', tech: 'var(--creative)',
+  hot: 'var(--lead-hot)', warm: 'var(--lead-warm)', cold: 'var(--lead-cold)',
 };
+
+/*
+ * Horizontal grouped bars — the readable shape when every row has a name
+ * ("Creative Department") and several measures. Vertical bars would either
+ * clip those labels or turn them sideways.
+ *
+ * rows: [{ key, label, values: [{ key, label, n, color }] }]
+ */
+export function HBars({ rows, empty = 'Nothing to show yet' }) {
+  const max = Math.max(1, ...rows.flatMap((r) => r.values.map((v) => v.n)));
+  if (!rows.length) return <p className="small muted">{empty}</p>;
+  return (
+    <div className="hbars">
+      {rows.map((r) => (
+        <div key={r.key} className="hbar-row">
+          <span className="hbar-label" title={r.label}>{r.label}</span>
+          <span className="hbar-track">
+            {r.values.map((v) => (
+              <span key={v.key} className="hbar-line" title={`${v.label}: ${v.n}`}>
+                <i style={{ width: v.n ? `${Math.max(3, (v.n / max) * 100)}%` : 0, background: v.color }} />
+                <b className={v.n ? '' : 'muted'}>{v.n}</b>
+              </span>
+            ))}
+          </span>
+        </div>
+      ))}
+      <div className="row tiny hbar-key">
+        {rows[0].values.map((v) => (
+          <span key={v.key} className="row" style={{ gap: 5 }}><i className="key" style={{ background: v.color }} />{v.label}</span>
+        ))}
+      </div>
+    </div>
+  );
+}

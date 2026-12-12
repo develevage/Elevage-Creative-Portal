@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { resolvePeriod, inPeriod } from '../utils/period.js';
 import Meeting from '../models/Meeting.js';
 import Client from '../models/Client.js';
 import User from '../models/User.js';
@@ -65,6 +66,9 @@ router.get('/', async (req, res) => {
   if (scope === 'upcoming') { f.scheduledAt = { $gte: new Date(+now - 2 * 3600000) }; f.status = f.status || 'scheduled'; }
   else if (scope === 'past') f.scheduledAt = { $lt: now };
   if (Number(days) > 0) f.scheduledAt = { ...(f.scheduledAt || {}), $lte: new Date(+now + Number(days) * 86400000) };
+  // An explicit date range overrides the scope window entirely
+  const period = resolvePeriod(req.query, 'all');
+  if (period.from) f.scheduledAt = { $gte: period.from, $lte: period.to };
 
   const list = await Meeting.find(f).populate(POP)
     .sort({ scheduledAt: scope === 'past' ? -1 : 1 })

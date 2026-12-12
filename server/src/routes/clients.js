@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { resolvePeriod, inPeriod } from '../utils/period.js';
 import Client from '../models/Client.js';
 import Requirement from '../models/Requirement.js';
 import Task from '../models/Task.js';
@@ -109,7 +110,10 @@ export { statsByClient, meetingsByClient };
 router.get('/', async (req, res) => {
   const { tag, q, all, stage = 'client' } = req.query;
   const f = all === 'true' ? {} : { active: true };
+  // leads are filtered by when they came in, clients by when they converted
+  const period = resolvePeriod(req.query, 'all');
   if (stage !== 'all') f.stage = CLIENT_STAGES[stage] ? stage : 'client';
+  Object.assign(f, inPeriod(period, f.stage === 'client' ? 'convertedAt' : 'createdAt'));
   if (tag && CLIENT_TAGS[tag]) f.tag = tag;
   if (q) f.name = new RegExp(rx(q), 'i');
 

@@ -1066,3 +1066,86 @@ a.plain:hover { text-decoration: underline; }
 .side-top .icon-btn { flex: none; padding: 6px; }
 .side-top .icon-btn:hover, .side-user .icon-btn:hover { background: rgba(255,255,255,0.12); }
 .side-user .icon-btn, .side-user .avatar { flex: none; }
+/* ================= v14: date filter, pipeline, attention, charts =================
+ * The admin dashboard used to open with nine tiles, most of them reading 0.
+ * These styles back a layout that leads with the funnel, lists only what is
+ * actually waiting, and puts the period on every panel that is time-bound.
+ */
+
+/* --- radio / checkbox options ---
+ * .row has flex-wrap, so a label longer than the line broke onto its own row
+ * and left the radio stranded above it. These keep the control fixed and let
+ * only the text wrap, against it. */
+.opt { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.45; }
+.opt > input { flex: none; margin: 3px 0 0; }
+.opt > span { min-width: 0; }
+
+/* --- date filter --- */
+.daterange { position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -6px 0 18px; }
+.daterange.to-end { justify-content: flex-start; }
+.dr-seg { flex-wrap: wrap; }
+.dr-seg button { display: inline-flex; align-items: center; gap: 5px; }
+.dr-label { white-space: nowrap; }
+.dr-pop { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: min(380px, calc(100vw - 32px)); box-shadow: 0 12px 32px rgba(0,0,0,0.18); padding: 16px; }
+
+/* --- pipeline strip --- */
+.pipeline { margin-bottom: 18px; }
+.pl-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pl-big { display: flex; flex-direction: column; gap: 2px; text-decoration: none; padding: 10px 16px; border-radius: var(--r); background: var(--line-2); min-width: 128px; flex: 1 1 128px; }
+.pl-big:hover { background: var(--coral-soft); }
+.pl-big.good { background: var(--ready-soft); }
+.pl-n { font-family: var(--display); font-weight: 750; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.pl-l { font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pl-delta { font-size: 0.72rem; font-weight: 700; }
+.pl-delta.up { color: var(--ready); }
+.pl-delta.down { color: var(--late); }
+.pl-arrow { width: 18px; height: 2px; background: var(--line); flex: none; position: relative; }
+.pl-arrow::after { content: ''; position: absolute; right: -1px; top: -3px; border-left: 7px solid var(--line); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.pl-rate { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
+.pl-ring {
+  width: 62px; height: 62px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: conic-gradient(var(--ready) var(--v), var(--line-2) 0);
+}
+.pl-ring b { width: 46px; height: 46px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.pl-stages { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-2); font-size: 0.84rem; color: var(--muted); }
+.pl-stage b { font-family: var(--display); font-weight: 700; color: var(--ink); margin-right: 3px; }
+.pl-stage.zero b { color: var(--muted); font-weight: 600; }
+@media (max-width: 760px) { .pl-arrow { display: none; } .pl-rate { padding-left: 0; } }
+
+/* --- needs attention --- */
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.att { display: flex; align-items: baseline; gap: 7px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--line-2); text-decoration: none; border-left: 3px solid var(--line); }
+.att:hover { border-left-color: var(--coral); }
+.att b { font-family: var(--display); font-weight: 750; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.att span { font-size: 0.82rem; color: var(--muted); }
+.att.warn { border-left-color: var(--medium); } .att.warn b { color: var(--medium); }
+.att.good { border-left-color: var(--ready); } .att.good b { color: var(--ready); }
+.att.orange { border-left-color: var(--flag-orange); } .att.orange b { color: var(--flag-orange); }
+.att.late { border-left-color: var(--late); } .att.late b { color: var(--late); }
+
+/* --- horizontal grouped bars --- */
+.hbars { display: flex; flex-direction: column; gap: 12px; }
+.hbar-row { display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 12px; align-items: center; }
+.hbar-label { font-size: 0.82rem; font-weight: 600; line-height: 1.25; }
+.hbar-track { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hbar-line { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 8px; align-items: center; }
+.hbar-line i { display: block; height: 9px; border-radius: 5px; }
+.hbar-line b { font-size: 0.76rem; font-variant-numeric: tabular-nums; text-align: right; }
+.hbar-key { gap: 14px; flex-wrap: wrap; color: var(--muted); margin-top: 4px; }
+.dept-foot { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+
+/* --- lead conversion --- */
+.conv-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.conv-fig { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border-radius: var(--r); background: var(--line-2); min-width: 0; }
+.conv-fig b { font-family: var(--display); font-weight: 750; font-size: 1.6rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.conv-fig span { font-size: 0.78rem; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-fig.good { background: var(--ready-soft); }
+.conv-fig.quiet { opacity: 0.75; }
+.conv-bars { display: flex; flex-direction: column; gap: 6px; }
+.conv-bar { display: grid; grid-template-columns: 52px minmax(0, 1fr) 26px; gap: 10px; align-items: center; }
+.conv-track { height: 9px; border-radius: 5px; background: var(--line-2); overflow: hidden; }
+.conv-track i { display: block; height: 100%; border-radius: 5px; }
+
+/* Panels in these rows size to their own content instead of stretching to
+   match the tallest one, which left half-empty cards on the dashboard. */
+.dash-grid { align-items: start; }

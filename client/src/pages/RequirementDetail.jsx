@@ -99,9 +99,9 @@ export function CreateTaskModal({ r, meta, people, vendors, onClose, onSaved }) 
           <div className="field">
             <span>Assign to</span>
             <div className="stack" style={{ gap: 6 }}>
-              <label className="row"><input type="radio" checked={f.mode === 'person'} onChange={() => set('mode', 'person')} /> A specific person</label>
-              <label className="row"><input type="radio" checked={f.mode === 'self'} onChange={() => set('mode', 'self')} /> Allow self-assignment (anyone in the department can take it)</label>
-              <label className="row"><input type="radio" checked={f.mode === 'later'} onChange={() => set('mode', 'later')} /> I'll assign it later</label>
+              <label className="opt"><input type="radio" checked={f.mode === 'person'} onChange={() => set('mode', 'person')} /><span>A specific person</span></label>
+              <label className="opt"><input type="radio" checked={f.mode === 'self'} onChange={() => set('mode', 'self')} /><span>Allow self-assignment <span className="muted">(anyone in the department can take it)</span></span></label>
+              <label className="opt"><input type="radio" checked={f.mode === 'later'} onChange={() => set('mode', 'later')} /><span>I'll assign it later</span></label>
             </div>
             {f.mode === 'person' && (
               <select className="select" value={f.assignee} onChange={(e) => set('assignee', e.target.value)} style={{ marginTop: 6 }}>

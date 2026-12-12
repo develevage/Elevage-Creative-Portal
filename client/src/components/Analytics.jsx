@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { LineChart, COLORS } from './Charts.jsx';
-
-// Dashboard analytics shown to every role (except vendors): totals + 30-day trend
-export default function Analytics() {
+// Dashboard analytics shown to every role (except vendors): totals + the trend
+// over whatever range the date filter is set to.
+export default function Analytics({ qs = '' }) {
   const [d, setD] = useState(null);
-  useEffect(() => { api('/stats/overview').then(setD).catch(() => {}); }, []);
+  useEffect(() => { setD(null); api(`/stats/overview${qs ? `?${qs}` : ''}`).then(setD).catch(() => {}); }, [qs]);
   if (!d) return null;
   const c = d.counts;
   const tiles = [
@@ -22,7 +22,7 @@ export default function Analytics() {
         {tiles.map((t) => <Link key={t.k} to={t.to} className={`tile ${t.cls}`}><span className="tile-l">{t.label}</span><span className="tile-n">{t.v}</span></Link>)}
       </div>
       <div className="panel trend-panel">
-        <div className="panel-head"><h2>Task trend</h2><span className="small muted">Last 30 days</span></div>
+                <div className="panel-head"><h2>Requirement trend</h2><span className="small muted">{d.period?.label || 'Last 30 days'}</span></div>
         <LineChart points={d.trend} series={[
           { key: 'raised', label: 'Raised', color: COLORS.tech },
           { key: 'fulfilled', label: 'Fulfilled', color: COLORS.green },

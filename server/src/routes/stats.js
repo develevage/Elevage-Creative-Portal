@@ -2,27 +2,27 @@ import { Router } from 'express';
 import Requirement from '../models/Requirement.js';
 import { protect, noVendor } from '../middleware/auth.js';
 import { DAY } from '../utils/dates.js';
+import { resolvePeriod, buckets } from '../utils/period.js';
 
 const router = Router();
 router.use(protect, noVendor);
 
 // Dashboard analytics shown to every role: totals + last 30 days trend
-router.get('/overview', async (_req, res) => {
-  const since = new Date(Date.now() - 29 * DAY); since.setHours(0, 0, 0, 0);
+router.get('/overview', async (req, res) => {
+  const period = resolvePeriod(req.query);
+  const b = buckets(period);
+  const since = b.rows[0].start;
+  const until = b.rows[b.rows.length - 1].end;
   const [byStatus, recent] = await Promise.all([
     Requirement.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]),
-    Requirement.find({ $or: [{ createdAt: { $gte: since } }, { fulfilledAt: { $gte: since } }, { 'usage.at': { $gte: since } }, { 'updateRequests.at': { $gte: since } }] })
+    Requirement.find({ $or: [{ createdAt: { $gte: since, $lte: until } }, { fulfilledAt: { $gte: since, $lte: until } }, { 'usage.at': { $gte: since, $lte: until } }, { 'updateRequests.at': { $gte: since, $lte: until } }] })
       .select('createdAt fulfilledAt usage.at updateRequests.at').lean(),
   ]);
   const s = Object.fromEntries(byStatus.map((x) => [x._id, x.n]));
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(+since + i * DAY);
-    return { day: d.toISOString().slice(0, 10), raised: 0, fulfilled: 0, completed: 0, updateNeeded: 0 };
-  });
+  const days = b.rows.map((r) => ({ day: r.day, label: r.label, raised: 0, fulfilled: 0, completed: 0, updateNeeded: 0 }));
   const bump = (date, key) => {
-    if (!date) return;
-    const i = Math.floor((new Date(date) - since) / DAY);
-    if (i >= 0 && i < 30) days[i][key] += 1;
+    const i = b.index(date);
+    if (i >= 0) days[i][key] += 1;
   };
   recent.forEach((r) => {
     bump(r.createdAt, 'raised');
@@ -39,7 +39,8 @@ router.get('/overview', async (_req, res) => {
       updateNeeded: s.update_needed || 0,
       completed: s.task_completed || 0,
     },
-    trend: days,
+      trend: days,
+    period: { preset: period.preset, label: period.label, from: period.from, to: period.to },
   });
 });
 

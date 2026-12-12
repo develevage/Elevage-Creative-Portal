@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import TaskRow from '../components/TaskRow.jsx';
 import Analytics from '../components/Analytics.jsx';
+import DateRange, { usePeriod } from '../components/DateRange.jsx';
+import { LineChart, HBars, COLORS } from '../components/Charts.jsx';
 import StatusFlow from '../components/StatusFlow.jsx';
 import { StreakBanner } from '../components/Celebration.jsx';
 import { useTick } from '../components/Timer.jsx';
@@ -317,22 +319,190 @@ function TimeStrip({ t, mine }) {
   );
 }
 
-function ManagerView({ d, meta, user }) {
+/*
+ * 📊 The funnel, in one strip: what came in over the period, what is still
+ * moving, and what went out — with the change on the previous window of the
+ * same length so a number has something to be measured against.
+ */
+function Pipeline({ p, label }) {
+  if (!p) return null;
+  const Arrow = ({ n }) => <span className={`pl-delta ${n > 0 ? 'up' : n < 0 ? 'down' : ''}`}>{n > 0 ? '▲' : n < 0 ? '▼' : '–'} {Math.abs(n)}%</span>;
+  return (
+    <section className="panel pipeline">
+      <div className="panel-head">
+        <h2>Requirement pipeline</h2>
+        <span className="small muted">{label}</span>
+      </div>
+      <div className="pl-top">
+        <Link to="/requirements?status=all" className="pl-big">
+          <span className="pl-n">{p.raised}</span>
+          <span className="pl-l">Raised <Arrow n={p.change.raised} /></span>
+        </Link>
+        <span className="pl-arrow" aria-hidden="true" />
+        <Link to="/requirements?status=ongoing" className="pl-big">
+          <span className="pl-n">{p.openNow}</span>
+          <span className="pl-l">Open right now</span>
+        </Link>
+        <span className="pl-arrow" aria-hidden="true" />
+        <Link to="/requirements?status=fulfilled" className="pl-big good">
+          <span className="pl-n">{p.delivered}</span>
+          <span className="pl-l">Delivered <Arrow n={p.change.delivered} /></span>
+        </Link>
+        <div className="pl-rate">
+          <span className="pl-ring" style={{ '--v': `${p.completionRate}%` }}><b>{p.completionRate}%</b></span>
+          <span className="tiny muted">of what was raised<br />this period is done</span>
+        </div>
+      </div>
+      <div className="pl-stages">
+        {p.stages.map((st) => (
+          <span key={st.key} className={`pl-stage ${st.n ? '' : 'zero'}`}>
+            <b>{st.n}</b> {st.label}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/*
+ * 🔔 Only what actually needs a person. A dashboard full of zeros teaches you
+ * to stop reading it, so anything at zero is left out entirely and the panel
+ * says so plainly when there is nothing waiting.
+ */
+function Attention({ c, directorWaiting }) {
+  const items = [
+    { k: 'new', n: c.pendingReview, label: 'to review', to: '/requirements?status=new', tone: 'warn' },
+    { k: 'assign', n: c.toAssign, label: 'to assign', to: '/requirements?status=approved', tone: 'warn' },
+    { k: 'director', n: c.directorWaiting ?? directorWaiting.length, label: '⭐ director requests open', to: '/requirements?fromDirector=true', tone: 'warn' },
+    { k: 'ready', n: c.readyToFulfill, label: 'ready to fulfill', to: '/requirements?status=ready', tone: 'good' },
+    { k: 'update', n: c.updateRequests, label: 'update requests', to: '/requirements?status=update_needed', tone: 'orange' },
+    { k: 'review', n: c.awaitingReview, label: 'tasks to review', to: '/tasks?view=review', tone: '' },
+    { k: 'unassigned', n: c.unassigned, label: 'tasks unassigned', to: '/tasks?view=active', tone: '' },
+    { k: 'conflict', n: c.conflicts, label: 'conflict requests', to: '/tasks?view=conflicts', tone: 'late' },
+    { k: 'overdue', n: c.overdue, label: 'overdue tasks', to: '/tasks?view=today', tone: 'late' },
+  ].filter((x) => x.n > 0);
+
+  return (
+    <section className="panel attention">
+      <div className="panel-head"><h2>Needs attention</h2>{items.length > 0 && <span className="small muted">{items.length} thing{items.length === 1 ? '' : 's'} waiting</span>}</div>
+      {items.length === 0 ? (
+        <p className="small ok-text" style={{ fontWeight: 600 }}>Nothing is waiting on you. Everything raised has been reviewed, assigned and is on track.</p>
+      ) : (
+        <div className="att-grid">
+          {items.map((x) => (
+            <Link key={x.k} to={x.to} className={`att ${x.tone}`}>
+              <b>{x.n}</b><span>{x.label}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* 🏭 Which department is carrying what, over the period. */
+function DeptLoad({ rows, label }) {
+  if (!rows?.length) return null;
+  const bars = rows.map((r) => ({
+    key: r.key, label: r.label,
+    values: [
+      { key: 'closed', label: 'Delivered', n: r.closed, color: COLORS.green },
+      { key: 'active', label: 'In hand', n: r.active, color: COLORS.blue },
+      { key: 'overdue', label: 'Overdue', n: r.overdue, color: COLORS.red },
+    ],
+  }));
+  return (
+    <Panel title="Department workload" link={<span className="small muted">{label}</span>}>
+      <HBars rows={bars} />
+      <div className="dept-foot">
+        {rows.map((r) => (
+          <span key={r.key} className="tiny muted">
+            <b>{r.label}:</b> {r.avgActiveMs ? `${fmtDuration(r.avgActiveMs)} avg hands-on` : 'no finished work yet'}
+            {r.unassigned ? ` · ${r.unassigned} unassigned` : ''}
+          </span>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+/* 📈 Raised vs delivered vs tasks closed, bucketed to suit the range. */
+function TrendPanel({ rows, label }) {
+  if (!rows?.length) return null;
+  return (
+    <Panel title="Delivery trend" link={<span className="small muted">{label}</span>}>
+      <LineChart points={rows} series={[
+        { key: 'raised', label: 'Raised', color: COLORS.tech },
+        { key: 'delivered', label: 'Delivered', color: COLORS.green },
+        { key: 'closed', label: 'Tasks closed', color: COLORS.blue },
+      ]} />
+    </Panel>
+  );
+}
+
+/* 🔁 How the lead book turned into clients over the period. */
+function Conversion({ l, meta }) {
+  if (!l?.period) return null;
+  const p = l.period;
+  const tags = [
+    ['hot', COLORS.hot], ['warm', COLORS.warm], ['cold', COLORS.cold],
+  ].map(([k, color]) => ({ k, color, n: p.convertedByTag[k] || 0, label: meta.CLIENT_TAGS?.[k]?.label || k }));
+  const max = Math.max(1, ...tags.map((t) => t.n));
+
+  return (
+    <Panel title="Lead conversion" link={<Link to="/leads" className="small">Open leads</Link>}>
+      <div className="conv-top">
+        <div className="conv-fig"><b>{p.added}</b><span>leads added</span></div>
+        <div className="conv-fig good"><b>{p.converted}</b><span>became clients</span></div>
+        <div className="conv-fig quiet"><b>{p.lost}</b><span>written off</span></div>
+      </div>
+
+      <div className="conv-bars">
+        {tags.map((t) => (
+          <div key={t.k} className="conv-bar">
+            <span className="tiny">{t.label}</span>
+            <span className="conv-track"><i style={{ width: `${(t.n / max) * 100}%`, background: t.color }} /></span>
+            <b className="mono">{t.n}</b>
+          </div>
+        ))}
+      </div>
+      <p className="tiny muted" style={{ marginTop: 6 }}>How warm they were when they converted</p>
+
+      <div className="mini-stats" style={{ marginTop: 12, marginBottom: 0 }}>
+        <span className="ms f-green">Conversion rate <b>{p.conversionRate}%</b></span>
+        <span className="ms f-grey">Avg lead → client <b>{p.avgDaysToConvert != null ? `${p.avgDaysToConvert}d` : '–'}</b></span>
+        <span className="ms f-blue">Live leads <b>{l.counts.total}</b></span>
+      </div>
+
+      {p.sources.length > 0 && (
+        <>
+          <hr className="sep" />
+          <p className="tiny muted" style={{ marginBottom: 6 }}>Where this period's leads came from</p>
+          <div className="row" style={{ gap: 6 }}>
+            {p.sources.map((s) => <span key={s.source} className="pill">{s.source} <b>{s.n}</b></span>)}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function ManagerView({ d, meta, user, label }) {
   const c = d.counts;
   const o = d.outsourced;
   const directorWaiting = d.directorWaiting || [];
   return (
     <>
-      <div className="stats">
-        <Stat Link={Link} to="/requirements?status=new" label="New – to review" value={c.pendingReview} tone={c.pendingReview ? 'warn' : ''} />
-        <Stat Link={Link} to="/requirements?status=approved" label="Approved – to assign" value={c.toAssign} tone={c.toAssign ? 'warn' : ''} />
-        <Stat Link={Link} to="/requirements?fromDirector=true" label="⭐ Director requests open" value={c.directorWaiting ?? directorWaiting.length} tone={directorWaiting.length ? 'warn' : ''} />
-        <Stat Link={Link} to="/requirements?status=ready" label="Ready to fulfill" value={c.readyToFulfill} tone={c.readyToFulfill ? 'good' : ''} />
-        <Stat Link={Link} to="/requirements?status=update_needed" label="Update requests" value={c.updateRequests} tone={c.updateRequests ? 'orange' : ''} />
-        <Stat Link={Link} to="/tasks?view=review" label="Tasks to review" value={c.awaitingReview} />
-        <Stat Link={Link} to="/tasks?view=conflicts" label="Conflict requests" value={c.conflicts} tone={c.conflicts ? 'late' : ''} />
-        <Stat Link={Link} to="/tasks?view=today" label="Overdue tasks" value={c.overdue} tone={c.overdue ? 'late' : ''} />
-        <Stat Link={Link} to="/outsourced" label="Outsourced active" value={c.outsourcedActive} />
+      <Pipeline p={d.pipeline} label={label} />
+
+      <div className="dash-grid mt">
+        <Attention c={c} directorWaiting={directorWaiting} />
+        <DeptLoad rows={d.departments} label={label} />
+      </div>
+
+      <div className="dash-grid mt">
+        <TrendPanel rows={d.trend} label={label} />
+        <Conversion l={d.leads} meta={meta} />
       </div>
 
       <h2 className="section-title">On the clock <Link to="/time" className="small">Time Tracking</Link></h2>
@@ -628,8 +798,9 @@ export default function Dashboard() {
   const [err, setErr] = useState('');
   const [taking, setTaking] = useState(null); // task id being taken (prevents double clicks)
 
-  const load = useCallback(() => api('/dashboard').then(setD).catch((e) => setErr(e.message)), []);
-  useEffect(() => { load(); }, [load]);
+  const period = usePeriod();
+  const load = useCallback(() => api(`/dashboard?${period.qs}`).then(setD).catch((e) => setErr(e.message)), [period.qs]);
+  useEffect(() => { setD(null); load(); }, [load]);
 
   const take = async (t) => {
     if (taking) return;
@@ -647,6 +818,11 @@ export default function Dashboard() {
 
   const h = new Date().getHours();
   const hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const periodLabel = d.period?.label || 'Last 30 days';
+  // The server resolved the dates, so the label always matches what was counted
+  const rangeLabel = d.period?.from
+    ? `${fmtDate(d.period.from)} – ${fmtDate(d.period.to)}`
+    : 'Everything on record';
   const title = isVendor(user) ? `External vendor · ${user.company || ''}`
     : ROLE_TITLE[user.role]
       || [d.raiser && (d.raiser.marketing ? 'Marketing dashboard' : 'Requirement raiser dashboard'), d.staff && 'Staff dashboard'].filter(Boolean).join(' · ');
@@ -664,9 +840,13 @@ export default function Dashboard() {
           {canRaise(user, meta) && <Link to="/requirements/new" className="btn"><Plus size={18} /> {user.role === 'director' ? 'New director request' : 'Raise requirement'}</Link>}
         </div>
       </div>
-      {!isVendor(user) && <Analytics />}
+
+      {/* One range drives every figure on the page */}
+      {!isVendor(user) && <DateRange period={period} label={rangeLabel} />}
+
+      {isManager(user) && <ManagerView d={d} meta={meta} user={user} label={periodLabel} />}
+      {!isVendor(user) && <Analytics qs={period.qs} />}
       {d.vendor && <VendorView v={d.vendor} meta={meta} />}
-      {isManager(user) && <ManagerView d={d} meta={meta} user={user} />}
       {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} meetings={!isManager(user) ? d.meetings : null} leads={!isManager(user) ? d.leads : null} />}
       {d.staff && <div style={{ marginTop: d.raiser ? 28 : 0 }}><StaffView s={d.staff} meta={meta} onTake={take} taking={taking} /></div>}
       {!isManager(user) && !d.staff && !d.raiser && !d.vendor && <Empty title="No department set">Ask an admin to add you to a department.</Empty>}

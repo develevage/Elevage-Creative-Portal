@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { resolvePeriod, inPeriod } from '../utils/period.js';
 import Task from '../models/Task.js';
 import Requirement from '../models/Requirement.js';
 import User from '../models/User.js';
@@ -111,7 +112,7 @@ async function vendorFrom(body) {
 router.get('/', async (req, res) => {
   const u = req.user;
   const { view = 'active', department, status, assignee, requirement, priority, sourcing, q } = req.query;
-  const f = {};
+  const f = { ...inPeriod(resolvePeriod(req.query, 'all'), 'createdAt') };
   if (isVendor(u)) f['vendor.user'] = u._id;
   else if (!isManager(u)) {
     if (!isWorker(u)) return res.json([]);
@@ -196,8 +197,10 @@ router.get('/timeline', async (req, res) => {
   else if (state === 'finished') f.status = { $in: ['completed', 'closed'] };
   else if (state === 'active') f.status = { $in: ACTIVE_TASK };
 
-  const window = Number(days);
-  if (window > 0) f.createdAt = { $gte: new Date(Date.now() - window * 86400000) };
+  // ?days= is the legacy shorthand; ?preset= / ?from= / ?to= take precedence
+  const period = resolvePeriod(req.query, 'all');
+  if (period.from) Object.assign(f, inPeriod(period, 'createdAt'));
+  else if (Number(days) > 0) f.createdAt = { $gte: new Date(Date.now() - Number(days) * 86400000) };
 
   const tasks = await Task.find(f)
     .select('code title department sourcing priority status deadline createdAt assignedAt firstStartedAt startedAt sessions activeMs submittedAt closedAt reworkCount requirement assignee vendor')
