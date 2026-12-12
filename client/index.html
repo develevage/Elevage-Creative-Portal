@@ -14,7 +14,23 @@
          device has it (Apple), with Inter as the web fallback everywhere else. -->
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body>
+   <body>
+    <!-- Set the theme before the first paint, so a dark-mode user never gets a
+         flash of the light palette while the bundle loads. -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('elevage_theme');
+          if (t !== 'dark' && t !== 'light') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#171320');
+          }
+        } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

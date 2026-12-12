@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Inbox, ListOrdered, Bell, BarChart3, Users, Plus, LogOut, Settings, History, Layers, Truck, Megaphone, SlidersHorizontal, Menu, X, Timer, Building2, CalendarClock, Flame } from 'lucide-react';
+import { LayoutDashboard, Inbox, ListOrdered, Bell, BarChart3, Users, Plus, LogOut, Settings, History, Layers, Truck, Megaphone, SlidersHorizontal, Menu, X, Timer, Building2, CalendarClock, Flame, Sun, Moon } from 'lucide-react';
 import BellPopup from './BellPopup.jsx';
 import { Brand } from './Brand.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { Avatar, Modal } from './ui.jsx';
 import { api, patch } from '../api.js';
@@ -41,6 +42,19 @@ function AccountModal({ onClose }) {
         </form>
       </div>
     </Modal>
+  );
+}
+
+/* Light ⇄ dark. One button, labelled by where it takes you, not where you are. */
+function ThemeToggle({ asRow = false }) {
+  const { theme, toggle } = useTheme();
+  const dark = theme === 'dark';
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  const Icon = dark ? Sun : Moon;
+  return asRow ? (
+    <button className="drawer-link" onClick={toggle}><Icon size={18} /> {label}</button>
+  ) : (
+    <button className="icon-btn" onClick={toggle} aria-label={label} title={label}><Icon size={17} /></button>
   );
 }
 
@@ -98,7 +112,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="side-top"><Brand /><BellPopup unread={unread} dark /></div>
+               <div className="side-top"><Brand /><ThemeToggle /><BellPopup unread={unread} dark /></div>
         <nav className="nav">
           {links.map(({ to, label, icon: Icon, end, count }) => (
             <NavLink key={to} to={to} end={end}>
@@ -132,6 +146,7 @@ export default function Layout() {
             {links.map(({ to, label, icon: Icon, end, count }) => (
               <NavLink key={to} to={to} end={end} className="drawer-link"><Icon size={18} /> {label}{count > 0 && <span className="count">{count}</span>}</NavLink>
             ))}
+                        <ThemeToggle asRow />
             <button className="drawer-link" onClick={() => { setMenu(false); setAccount(true); }}><Settings size={18} /> Account</button>
             <button className="drawer-link" onClick={logout}><LogOut size={18} /> Sign out</button>
           </nav>
