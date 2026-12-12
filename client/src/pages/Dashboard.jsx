@@ -141,14 +141,14 @@ function UpcomingMeetings({ m, meta }) {
  * is the half worth acting on.
  */
 function LeadPipeline({ l, meta }) {
-  if (!l || (!l.counts.total && !l.counts.convertedThisMonth)) return null;
+  if (!l || (!l.counts.total && !l.period?.converted)) return null;
   return (
     <Panel title="Lead pipeline" link={<Link to="/leads" className="small">Open leads</Link>}>
       <div className="mini-stats">
         <span className="ms lead-hot">Hot <b>{l.counts.hot}</b></span>
         <span className="ms lead-warm">Warm <b>{l.counts.warm}</b></span>
         <span className="ms lead-cold">Cold <b>{l.counts.cold}</b></span>
-        <span className="ms f-green">Converted this month <b>{l.counts.convertedThisMonth}</b></span>
+        <span className="ms f-grey">No meeting booked <b>{l.counts.noMeeting}</b></span>
       </div>
 
       {l.needsContact.length === 0 ? (
@@ -712,22 +712,42 @@ function StaffView({ s, meta, onTake, taking }) {
 }
 
 /* ---------------- Requirement raiser (Marketing / Tech / Outlet / Production) ---------------- */
-function RaiserView({ r, meta, user, meetings, leads }) {
+function RaiserView({ r, meta, user, meetings, leads, label }) {
+  // Business Development's day is leads, meetings and clients. Requirements
+  // are a side effect of that work, so they go below it rather than on top.
+  const bd = user?.department === 'business';
   const fulfilledActions = (x) => (
     <>
       <Link to={`/requirements/${x._id}?do=usage`} className="btn sm usage-btn"><Flag size={14} /> Mark used</Link>
       <Link to={`/requirements/${x._id}?do=update`} className="btn sm ghost update-ghost"><RefreshCw size={14} /> Update</Link>
     </>
   );
+  const reqStats = (
+    <div className="stats">
+      <Stat Link={Link} to="/requirements?mine=department&status=all" label="Requirements raised" value={r.counts.raised} />
+      <Stat Link={Link} to="/requirements?mine=department&status=ongoing" label="Ongoing" value={r.counts.ongoing} tone="warn" />
+      <Stat Link={Link} to="/requirements?status=fulfilled" label={r.marketing ? 'Fulfilled – ready to use' : 'Fulfilled'} value={r.counts.fulfilled} tone="good" />
+      <Stat Link={Link} to="/requirements?mine=department&status=update_needed" label="Update needed" value={r.counts.updateNeeded} tone="orange" />
+      <Stat Link={Link} to="/requirements?mine=department&status=task_completed" label="Completed" value={r.counts.completed} tone="blue" />
+    </div>
+  );
+  const bdPanels = (meetings || leads) ? (
+    <div className="dash-grid mt">
+      <LeadPipeline l={leads} meta={meta} />
+      <UpcomingMeetings m={meetings} meta={meta} />
+    </div>
+  ) : null;
+
   return (
     <>
-      <div className="stats">
-        <Stat Link={Link} to="/requirements?mine=department&status=all" label="Requirements raised" value={r.counts.raised} />
-        <Stat Link={Link} to="/requirements?mine=department&status=ongoing" label="Ongoing" value={r.counts.ongoing} tone="warn" />
-        <Stat Link={Link} to="/requirements?status=fulfilled" label={r.marketing ? 'Fulfilled – ready to use' : 'Fulfilled'} value={r.counts.fulfilled} tone="good" />
-        <Stat Link={Link} to="/requirements?mine=department&status=update_needed" label="Update needed" value={r.counts.updateNeeded} tone="orange" />
-        <Stat Link={Link} to="/requirements?mine=department&status=task_completed" label="Completed" value={r.counts.completed} tone="blue" />
-      </div>
+      {bd ? (
+        <>
+          <Conversion l={leads} meta={meta} />
+          {bdPanels}
+          <h2 className="section-title">Creative work for your clients <span className="small muted">{label}</span></h2>
+          {reqStats}
+        </>
+      ) : reqStats}
 
       {r.fulfilled.length > 0 && (
         <Panel title={r.marketing ? 'Fulfilled creatives – mark as used / published' : 'Fulfilled – use them, then mark used or ask for an update'} note="Green flag" className="flag-panel green">
@@ -740,12 +760,7 @@ function RaiserView({ r, meta, user, meetings, leads }) {
         </Panel>
       )}
 
-           {(meetings || leads) && (
-        <div className="dash-grid mt">
-          <LeadPipeline l={leads} meta={meta} />
-          <UpcomingMeetings m={meetings} meta={meta} />
-        </div>
-      )}
+      {!bd && bdPanels}
 
       <div className="dash-grid mt">
         <Panel title="Ongoing requirements" note="Yellow flag">
@@ -844,10 +859,13 @@ export default function Dashboard() {
       {/* One range drives every figure on the page */}
       {!isVendor(user) && <DateRange period={period} label={rangeLabel} />}
 
+      {/* Company-wide totals and trend: only the people who run the company.
+          A raiser or a staff member sees their own scoped numbers instead —
+          two stat rows with the same labels and different numbers read as a bug. */}
       {isManager(user) && <ManagerView d={d} meta={meta} user={user} label={periodLabel} />}
-      {!isVendor(user) && <Analytics qs={period.qs} />}
+      {isManager(user) && <Analytics qs={period.qs} />}
       {d.vendor && <VendorView v={d.vendor} meta={meta} />}
-      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} meetings={!isManager(user) ? d.meetings : null} leads={!isManager(user) ? d.leads : null} />}
+      {d.raiser && <RaiserView r={d.raiser} meta={meta} user={user} label={periodLabel} meetings={!isManager(user) ? d.meetings : null} leads={!isManager(user) ? d.leads : null} />}
       {d.staff && <div style={{ marginTop: d.raiser ? 28 : 0 }}><StaffView s={d.staff} meta={meta} onTake={take} taking={taking} /></div>}
       {!isManager(user) && !d.staff && !d.raiser && !d.vendor && <Empty title="No department set">Ask an admin to add you to a department.</Empty>}
     </>

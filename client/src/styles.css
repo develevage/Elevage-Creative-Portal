@@ -1149,3 +1149,33 @@ a.plain:hover { text-decoration: underline; }
 /* Panels in these rows size to their own content instead of stretching to
    match the tallest one, which left half-empty cards on the dashboard. */
 .dash-grid { align-items: start; }
+
+/* ================= v15: the bell popup escapes the sidebar =================
+ * Two separate faults stacked on top of each other here.
+ *
+ * 1. CLIPPED. v9 gave .sidebar `overflow: hidden` so the nav could scroll and
+ *    Sign out stayed reachable. That also clipped the popup: 320px of panel
+ *    inside a 248px sidebar, so only its first 50px ever showed.
+ *    `position: fixed` takes it out of that clipping box (no ancestor has a
+ *    transform, so fixed resolves against the viewport).
+ *
+ * 2. BEHIND THE PAGE. .sidebar is `position: fixed`, which creates a stacking
+ *    context of its own. The popup's z-index: 70 was therefore scoped to the
+ *    sidebar rather than the page, and lost to anything in .main that came
+ *    later in the DOM - the date filter chips painted straight over it.
+ *    Giving .sidebar a z-index lifts the whole thing, popup included, above
+ *    page content while staying under modals (50) and toasts (60).
+ */
+.sidebar { z-index: 30; }
+
+.sidebar .bell-pop {
+  position: fixed;
+  top: calc(96px + env(safe-area-inset-top, 0px));
+  left: calc(var(--side) + 12px);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Long titles were being cut mid-word in a 320px panel */
+.bell-item span { min-width: 0; }
+.bell-item span b { display: block; overflow-wrap: anywhere; }
